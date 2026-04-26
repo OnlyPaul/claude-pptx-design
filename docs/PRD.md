@@ -40,9 +40,9 @@ CLI workflow.
    active, the window is a two-pane layout modeled on claude.ai/design:
    - **Left:** streaming chat with the agent — user messages, assistant
      reasoning/output, tool calls, file artifacts.
-   - **Right:** live preview of the current deck rendered via
-     `assets/viewer.html`, with slide picker, presenter notes, and the
-     existing "Tweaks" affordance for targeted edits.
+   - **Right:** live preview of the current deck, following the contract in
+     `assets/viewer.html`: deck iframe, slide navigation, presenter notes,
+     fullscreen presentation, and a deck-side **Tweaks** bridge.
 
 4. **Live deck reload.** When the agent writes or modifies
    `output/<slug>/presentation.html`, the viewer auto-reloads (or
@@ -55,14 +55,13 @@ CLI workflow.
    No window swap, no terminal, no manual reload.
 
 6. **Dependency bootstrap on first launch.** App ships with no bundled
-   runtimes. On launch it inspects the system for `node`, `python3`,
-   `uv`, Playwright + Chromium, LibreOffice, etc. (the existing
-   `scripts/doctor.sh` is the source of truth for the checklist).
-   Anything missing is installed via a guided installer flow that
-   downloads from the network. Python deps are managed with `uv` into a
-   project-local venv (`.venv/`); the app sources that venv when
-   spawning Python subprocesses (verifier, markitdown, etc.) so the
-   user never touches activation manually.
+   runtimes. On launch it inspects the system for `node`, `npm`,
+   `python3`, `uv`, the project `.venv/`, Python Playwright + Chromium,
+   Node dependencies, markitdown, and optional LibreOffice. v1 includes a
+   repo tooling upgrade to add `pyproject.toml`/`uv.lock` and update
+   `scripts/doctor.sh` so `uv` is the source of truth for Python
+   dependency health. The app is not functional until required
+   dependencies are healthy, so setup is blocking rather than skippable.
 
 7. **Vanilla Claude Code under the hood.** Agent communication uses
    `@zed-industries/claude-code-acp` over stdio JSON-RPC. The app does
@@ -75,23 +74,36 @@ CLI workflow.
    button/affordance in the viewer header; under the hood the agent runs
    the same flow it does today.
 
+9. **Real deck Tweaks.** Tweaks are not viewer chrome controls. They are
+   deck-authored controls rendered inside the deck iframe. The app acts as
+   the host for the existing postMessage protocol:
+   `__edit_mode_available`, `__activate_edit_mode`,
+   `__deactivate_edit_mode`, and `__edit_mode_set_keys`. The Tweaks button
+   stays disabled until the deck announces availability. When the user
+   changes a tweak, the app persists the edit back into the deck's
+   `/*EDITMODE-BEGIN*/ ... /*EDITMODE-END*/` JSON block so the change
+   survives reload, export, and future sessions.
+
 ## 2. UX flows
 
 ### 2.1 First launch
 1. App opens to a **bootstrap screen** that runs the equivalent of
    `scripts/doctor.sh` and shows a per-dependency checklist (✓ / ✗).
 2. For each missing dependency, the user sees a one-click "Install"
-   action with a progress indicator. Order matters: `node` → `python3`
-   → `uv` → `uv sync` (creates `.venv/`) → `playwright install chromium`
-   → optional LibreOffice.
-3. When the checklist is green, the app advances to the gallery.
+   action with the exact command/source, a progress indicator, and
+   install logs. Order matters: `node`/`npm` → `npm install` →
+   `python3` → `uv` → `uv sync` (creates/repairs `.venv/`) →
+   `uv run playwright install chromium` → optional LibreOffice.
+3. There is no "skip setup" path. When all required checks are green,
+   the app advances to the gallery.
 
 ### 2.2 Returning launch
 1. App runs the same checklist silently. If anything regressed (e.g.
-   user uninstalled Chromium), it surfaces a non-blocking banner and
-   offers re-install. Otherwise it goes straight to the gallery.
-2. App ensures `.venv/` is healthy (`uv sync` if `pyproject.toml`
-   changed) before activating any agent session.
+   user uninstalled Chromium), it returns to the blocking bootstrap
+   screen for required dependencies. Optional dependency regressions
+   (LibreOffice) may be shown as a non-blocking banner.
+2. The app does not activate any agent session until required
+   dependencies are healthy.
 
 ### 2.3 New deck
 1. Gallery → "Create new" → first-message composer.
@@ -104,32 +116,55 @@ CLI workflow.
 ### 2.4 Existing deck
 1. Gallery → click a card → split workspace opens with the deck loaded
    in the viewer.
-2. App spawns a fresh Claude Code session. (Open question: do we
-   preserve / resume prior chat history per deck? See §6.)
-3. User can immediately ask for changes.
+2. App spawns a fresh Claude Code session and sends a deck-context
+   handoff: workspace root, deck path, known artifacts, and instruction
+   to inspect the existing deck before editing.
+3. App displays the persisted per-deck transcript for continuity, even
+   though the underlying ACP session is fresh.
+4. User can immediately ask for changes.
 
 ### 2.5 Switching decks
 - "Back to gallery" control returns to the gallery without killing the
-  current ACP session immediately — session is held briefly so the user
-  can pop back in. (Open question: session lifetime policy. See §6.)
+  current ACP session immediately. Idle sessions are kept warm for a
+  short TTL so the user can pop back in, then shut down cleanly. Active
+  generation, verification, or export is never killed silently.
+
+### 2.6 Tweaks
+1. Viewer loads a deck with its Tweaks button disabled.
+2. If the deck posts `{ type: "__edit_mode_available" }`, the button
+   becomes enabled.
+3. User toggles Tweaks on. App posts
+   `{ type: "__activate_edit_mode" }` to the deck iframe.
+4. The deck renders its own Tweaks UI inside the slide/deck surface.
+   Typical controls are theme, accent, density, layout variant, chart
+   style, image treatment, or other deck-specific design switches.
+5. When the deck posts `{ type: "__edit_mode_set_keys", edits }`, the
+   app merges the edits into the deck's marked `EDITMODE` JSON block and
+   writes the deck file back to disk.
+6. User toggles Tweaks off. App posts
+   `{ type: "__deactivate_edit_mode" }`; the deck hides its controls.
+7. If a deck has no Tweaks bridge, the button remains disabled and the
+   user can still iterate through chat.
 
 ## 3. Architecture
 
 ### 3.1 Shell
 - **TypeScript frontend** (React + Vite, or similar) is the starting
   point. Everything renderer-side is web tech.
-- **Desktop wrapper** is leaning **Electron** over Tauri, primarily for
-  Chromium rendering consistency with how decks are designed/previewed
-  in the browser. Tauri's per-platform webviews (WKWebView, WebView2)
-  introduce rendering drift that hurts the core "what you see is what
-  you'll present" promise. Decision deferred until first viewer
-  prototype is rendering real decks.
+- **Desktop wrapper** is **Electron**, primarily for Chromium rendering
+  consistency with how decks are designed/previewed in the browser.
+  Tauri's per-platform webviews (WKWebView, WebView2) introduce rendering
+  drift that hurts the core "what you see is what you'll present"
+  promise.
 
 ### 3.2 Agent transport
 - `@zed-industries/claude-code-acp` spawned as a child process from
   the Electron main process.
 - JSON-RPC over stdio bridged to the renderer via Electron IPC.
 - One ACP session per active deck. Session lifecycle owned by main.
+- Opening an existing deck starts a fresh ACP session with an explicit
+  deck-context handoff, while the renderer may show persisted per-deck
+  transcript history for continuity.
 
 ### 3.3 Viewer transport
 - Slides served via a localhost-only HTTP server (random port) spawned
@@ -137,13 +172,19 @@ CLI workflow.
   fonts, ES modules, and `fetch` inside `viewer.html`.
 - Live-reload via a WebSocket (or SSE) on the same server: a file
   watcher on `output/<slug>/` pushes change events to the viewer iframe.
+- The app implements the same Tweaks host protocol as `assets/viewer.html`.
+  Unlike the standalone viewer, the desktop app can persist tweak edits
+  back to disk by rewriting the marked `EDITMODE` JSON block in the deck.
 
 ### 3.4 Python subprocess management
-- `uv` is the canonical Python toolchain. App invokes `uv run <script>`
-  for verifier and other Python work — no manual venv activation, `uv`
-  resolves the project venv automatically.
-- App is responsible for ensuring `uv sync` has run successfully before
-  any Python subprocess is spawned.
+- `uv` is the canonical Python toolchain for v1. The repo adds
+  `pyproject.toml` and `uv.lock` for Python dependencies such as
+  Playwright and markitdown.
+- App invokes Python tooling through `uv run <script>` or equivalent
+  project-local commands, so the verifier and related Python subprocesses
+  run inside the managed `.venv/` without manual activation.
+- App ensures `uv sync` has completed successfully before activating any
+  agent session or Python subprocess.
 
 ## 4. Dependency bootstrap (detail)
 
@@ -153,15 +194,20 @@ network-fetch flow:
 | Dep | Detection | Install strategy |
 |---|---|---|
 | `node` (≥20) | `node --version` | Platform installer (mac: brew or official .pkg; win: winget or .msi). |
+| `npm` | `npm --version` | Bundled with Node; repair by reinstalling Node. |
 | `python3` (≥3.10) | `python3 --version` | Platform installer (mac: official .pkg; win: official installer). |
-| `uv` | `uv --version` | Official install script (`curl -LsSf https://astral.sh/uv/install.sh \| sh`) or platform installer. |
-| Project Python venv | presence of `.venv/`, lockfile in sync | `uv sync` in repo root. |
-| Playwright Chromium | `python3 -c "from playwright.sync_api import …"` exec path check | `uv run playwright install chromium`. |
+| `uv` | `uv --version` | Platform installer or official install script. |
+| Project Python venv | `.venv/` present and `uv sync --locked` succeeds | `uv sync` in repo root. |
+| Python Playwright | `uv run python -c "import playwright"` | Managed by `uv sync`. |
+| markitdown | `uv run python -c "import markitdown"` | Managed by `uv sync`. |
+| Playwright Chromium | `uv run python -c "from playwright.sync_api import …"` exec path check | `uv run playwright install chromium`. |
 | `pptxgenjs`, `playwright` (node) | `node_modules/` check | `npm install` in repo root. |
 | LibreOffice (optional, for PDF) | `soffice --version` | Platform installer; skippable. |
 
 Detection logic and install commands should reuse / extend
-`scripts/doctor.sh` rather than fork its checklist.
+`scripts/doctor.sh` rather than fork its checklist. As part of v1,
+`scripts/doctor.sh` must be updated from `pip3` checks to `uv`/`.venv`
+checks.
 
 ## 5. Out of scope (v1)
 
@@ -171,33 +217,33 @@ Detection logic and install commands should reuse / extend
 - Mobile.
 - Bundling Python or Node runtimes (explicitly: we install, we don't
   ship).
+- Viewer-chrome customization controls (notes pane size, thumbnail strip
+  density, wallpaper, glass blur, etc.). The v1 Tweaks surface is only
+  for deck-authored slide/deck variants.
 - Replacing or rewriting any part of the `/deck` workflow, the
   verifier subagent, or the PPTX export script.
 
-## 6. Open questions
+## 6. Resolved v1 decisions
 
-1. **Per-deck chat history persistence.** Does opening an existing deck
-   resume the prior ACP session transcript, or start fresh? If
-   resume: where do we persist transcripts, and how do we handle
-   Claude Code's own session model?
-2. **ACP session lifetime when navigating to gallery.** Kill on leave,
-   keep warm with a TTL, or keep until app quit?
-3. **Project root model.** Is the app pinned to one repo (the user's
-   clone of `claude-pptx-design`), or can it manage multiple
-   "workspaces"? v1 assumption: single workspace = the install
-   directory.
-4. **Where decks live.** Stay in `output/<slug>/` (current convention),
-   or move to a per-user app-data directory? Affects the gallery
-   scanner and the PPTX export paths.
-5. **Auth / API key handling.** Claude Code today uses the user's
-   existing `claude` auth. Does the app inherit that, or surface a
-   first-run sign-in?
-6. **Tauri vs Electron — final call.** Revisit after the viewer
-   prototype renders a real deck and we can A/B fidelity.
-7. **Tweaks UI parity.** The reference screenshot shows a "Tweaks"
-   button on the viewer that opens a targeted-edit composer. Is that
-   a v1 feature, or do we ship with chat-only edits and add Tweaks
-   later?
+1. **Per-deck chat history persistence.** The app persists and displays
+   per-deck transcript history for continuity, but each opened deck uses a
+   fresh ACP session with an explicit deck-context handoff.
+2. **ACP session lifetime when navigating to gallery.** Keep sessions
+   warm for a short idle TTL, then shut them down cleanly. Never silently
+   kill active generation, verification, or export.
+3. **Project root model.** v1 is pinned to one workspace: the app's
+   installed `claude-pptx-design` repo.
+4. **Where decks live.** v1 keeps the existing `output/<slug>/`
+   convention.
+5. **Auth / API key handling.** v1 inherits the user's existing
+   Claude Code / ACP adapter auth. First run diagnoses missing auth and
+   explains how to fix it; it does not invent a separate app account.
+6. **Desktop wrapper.** v1 uses Electron for Chromium rendering fidelity.
+7. **Tweaks.** v1 supports real deck-side Tweaks via the
+   `assets/viewer.html` postMessage protocol. It does not ship
+   viewer-chrome tweak controls.
+8. **Python dependency management.** v1 uses `uv`, with repo-level
+   `pyproject.toml`, `uv.lock`, and `.venv/` bootstrap.
 
 ## 7. Success criteria (v1)
 
@@ -206,3 +252,37 @@ Detection logic and install commands should reuse / extend
 - An existing repo user gets the same `/deck` output they get today —
   no quality regression vs. CLI workflow.
 - Deck preview reflects agent edits within ~1s of file write.
+- A deck that registers the Tweaks bridge enables the Tweaks button,
+  renders deck-authored controls inside the iframe, and persists edits to
+  the deck's marked `EDITMODE` JSON block.
+- Python dependencies are installed and verified through `uv`, and app
+  subprocesses run against the project-local `.venv/`.
+- If a required dependency is missing, the app blocks on bootstrap and
+  gives the user an explicit install/repair path.
+
+## 8. References
+
+- [README.md](../README.md) — current terminal workflow, repo layout,
+  `/deck` usage, viewer usage, and export modes.
+- [assets/viewer.html](../assets/viewer.html) — source of truth for
+  presenter viewer behavior, speaker notes, fullscreen mode, and the
+  deck-side Tweaks postMessage bridge.
+- [docs/claude-design-slide-deck-workflow.md](claude-design-slide-deck-workflow.md)
+  — reference notes on the Claude Design deck workflow, `<deck-stage>`,
+  speaker notes, verifier loop, export behavior, and tweakable outputs.
+- [docs/Claude-Design-Sys-Prompt.txt](Claude-Design-Sys-Prompt.txt) —
+  reference for deck-generation expectations and the `EDITMODE` Tweaks
+  protocol.
+- [assets/template.html](../assets/template.html) — canonical HTML deck
+  scaffold.
+- [assets/deck-stage.js](../assets/deck-stage.js) — fixed 1920×1080 deck
+  stage Web Component used by generated decks.
+- [scripts/doctor.sh](../scripts/doctor.sh) — current environment
+  checklist; must be extended for `uv` in v1.
+- [scripts/verify.py](../scripts/verify.py) — headless Chromium verifier
+  used by the workflow.
+- [scripts/export_pptx.mjs](../scripts/export_pptx.mjs) — screenshot-mode
+  PPTX export path.
+- [design/app.html](../design/app.html) — visual prototype for the app
+  shell, useful for broad layout direction only; its viewer-chrome Tweaks
+  controls are not the v1 product behavior.
