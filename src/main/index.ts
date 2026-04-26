@@ -22,7 +22,7 @@ function createMainWindow(): BrowserWindow {
     backgroundColor: '#0b0d18',
     show: false,
     webPreferences: {
-      preload: path.join(moduleDirname, 'preload.js'),
+      preload: path.join(moduleDirname, 'preload.cjs'),
       nodeIntegration: false,
       contextIsolation: true,
       sandbox: true,

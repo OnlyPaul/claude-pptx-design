@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Claude Code workflow for HTML slide deck design + PPTX export. Local equivalent of claude.ai/design.",
   "packageManager": "pnpm@9.15.0",
-  "main": ".vite/build/main.js",
+  "main": ".vite/build/main.cjs",
   "scripts": {
     "start": "electron-forge start",
     "package": "electron-forge package",
