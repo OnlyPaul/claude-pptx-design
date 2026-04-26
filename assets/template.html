@@ -1,0 +1,155 @@
+<!doctype html>
+<!--
+  Starter scaffold for an HTML slide deck.
+
+  - Canvas is 1920×1080. <deck-stage> auto-scales it to any viewport.
+  - One <section> per slide, direct child of <deck-stage>.
+  - Speaker notes go in the JSON script tag in <head> — DELETE the script
+    tag entirely if you do not want notes.
+  - Pick a font pairing from assets/style-presets.md. The pairing below is
+    Clash Display + Satoshi (Fontshare). Replace if you have a brand font.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Deck</title>
+  <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=clash-display@500,600,700&f[]=satoshi@400,500,700&display=swap">
+
+  <!--
+    SPEAKER NOTES — opt-in. Delete this entire <script> if not requested.
+    One entry per slide, indexed in slide order. Write as a teleprompter,
+    not as bullet backups of slide content.
+  -->
+  <script type="application/json" id="speaker-notes">
+  [
+    "Slide 1: open with the headline. Pause for 2 seconds before clicking forward.",
+    "Slide 2: walk the agenda top to bottom; gauge the room.",
+    "Slide 3: the 23% number is the headline — pause on it.",
+    "Slide 4: thank you, hand to questions."
+  ]
+  </script>
+
+  <style>
+    /* Theme tokens. Add more data-theme blocks for variants. */
+    :root {
+      --ink:    #1a1a1a;
+      --paper:  #f4efe6;
+      --muted:  #6b6358;
+      --accent: #c53b1e;
+      --rule:   rgba(26, 26, 26, 0.12);
+    }
+    :root[data-theme="dusk"] {
+      --ink:    #eae3d2;
+      --paper:  #2a2620;
+      --muted:  #a89e8a;
+      --accent: #e77c5f;
+      --rule:   rgba(234, 227, 210, 0.16);
+    }
+
+    body { margin: 0; font-family: 'Satoshi', system-ui, sans-serif; }
+
+    /* Each <section> renders inside the deck-stage canvas at 1920×1080.
+       The deck-stage component absolutely positions slides; we only style
+       the contents here. */
+    section {
+      background: var(--paper);
+      color: var(--ink);
+      padding: 96px 128px;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+    }
+    section[data-layout="title"]   { justify-content: center; }
+    section[data-layout="closing"] { justify-content: center; }
+    section[data-theme="dark"]     { background: #14110d; color: #f0ebde;
+                                     --rule: rgba(240, 235, 222, 0.16); }
+
+    h1 {
+      font-family: 'Clash Display', serif;
+      font-size: 144px;
+      font-weight: 600;
+      line-height: 1.0;
+      margin: 0;
+      letter-spacing: -0.025em;
+      text-wrap: balance;
+    }
+    h2 {
+      font-family: 'Clash Display', serif;
+      font-size: 72px;
+      font-weight: 600;
+      line-height: 1.1;
+      margin: 0 0 48px;
+      letter-spacing: -0.02em;
+      text-wrap: balance;
+    }
+    h3 {
+      font-family: 'Clash Display', serif;
+      font-size: 48px;
+      font-weight: 500;
+      margin: 0 0 24px;
+    }
+    p, li { font-size: 32px; line-height: 1.4; max-width: 1400px; text-wrap: pretty; }
+    .lede { font-size: 40px; color: var(--muted); margin-top: 32px; }
+    .accent { color: var(--accent); }
+    .rule { height: 1px; background: var(--rule); margin: 48px 0; }
+    .meta {
+      position: absolute; bottom: 64px; left: 128px;
+      font-size: 20px; letter-spacing: 0.08em; text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    ol, ul { padding: 0 0 0 32px; margin: 0; }
+    li + li { margin-top: 24px; }
+
+    /* Big stat block */
+    .stat {
+      font-family: 'Clash Display', serif;
+      font-size: 240px;
+      font-weight: 700;
+      line-height: 0.9;
+      letter-spacing: -0.04em;
+    }
+    .stat-label {
+      font-size: 32px;
+      color: var(--muted);
+      margin-top: 24px;
+    }
+  </style>
+</head>
+<body data-theme="default">
+  <deck-stage width="1920" height="1080">
+
+    <section data-layout="title" data-theme="dark">
+      <h1>Quarterly <span class="accent">review</span></h1>
+      <p class="lede">Q3 2026 — revenue, retention, roadmap.</p>
+      <div class="meta">Acme Inc · April 2026</div>
+    </section>
+
+    <section>
+      <h2>Agenda</h2>
+      <ol>
+        <li>Revenue — what grew and why</li>
+        <li>Retention — the cohort story</li>
+        <li>Roadmap — Q4 bets</li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>Revenue grew <span class="accent">23%</span> QoQ</h2>
+      <p>Driven by enterprise upsell and EMEA expansion. The headline number
+        masks a clean story underneath: every region grew, every segment grew.</p>
+      <div class="rule"></div>
+      <p class="lede">Net new ARR: <strong>$4.2M</strong> · Logos: <strong>+28</strong></p>
+    </section>
+
+    <section data-layout="closing" data-theme="dark">
+      <h1 class="accent">Thanks</h1>
+      <p class="lede">Questions → claude@example.com</p>
+    </section>
+
+  </deck-stage>
+
+  <script src="./deck-stage.js"></script>
+</body>
+</html>

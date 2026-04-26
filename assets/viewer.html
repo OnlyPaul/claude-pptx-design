@@ -1,0 +1,263 @@
+<!doctype html>
+<!--
+  Presenter viewer — local substitute for the claude.ai/design Tweaks panel
+  and speaker-notes side pane.
+
+  Usage:
+    open assets/viewer.html?deck=../output/<slug>/presentation.html
+    (path is relative to viewer.html's location)
+
+  Features:
+    1. Iframes the deck on the left.
+    2. Renders the corresponding speaker-notes entry on the right by listening
+       for postMessage({slideIndexChanged: N}) from the iframed deck.
+    3. Tweaks bridge — implements the __activate_edit_mode /
+       __deactivate_edit_mode / __edit_mode_set_keys postMessage protocol so
+       decks can expose live tweak controls (rendered INSIDE the deck, not
+       here). The toolbar Tweaks button stays disabled until a deck announces
+       availability via __edit_mode_available. Edits are persisted to
+       localStorage (no on-disk write — matches the "host UI" role).
+    4. Toolbar: prev / next / present / notes toggle / tweaks toggle / open.
+
+  Self-contained — no build step, no dependencies.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Deck viewer</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; height: 100vh;
+      display: grid; grid-template-columns: 1fr 420px; grid-template-rows: 48px 1fr;
+      background: #0f0f10; color: #f0ebde;
+      font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+    }
+    body[data-notes="off"]  { grid-template-columns: 1fr 0; }
+    body[data-notes="off"] aside { display: none; }
+
+    header {
+      grid-column: 1 / -1;
+      display: flex; align-items: center; gap: 8px;
+      padding: 0 16px; background: #16161a; border-bottom: 1px solid #2a2a30;
+      font-size: 13px;
+    }
+    header .title { font-weight: 600; opacity: 0.9; }
+    header .path  { opacity: 0.55; font-family: ui-monospace, monospace; font-size: 12px; }
+    header .spacer { flex: 1; }
+    header button {
+      appearance: none; background: #22232a; color: inherit;
+      border: 1px solid #34353d; border-radius: 6px;
+      padding: 4px 10px; font-size: 12px; cursor: pointer;
+    }
+    header button:hover:not(:disabled) { background: #2c2d35; }
+    header button[aria-pressed="true"] { background: #3a3b46; border-color: #4a4b58; }
+    header button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    main { background: #000; overflow: hidden; position: relative; }
+    iframe { width: 100%; height: 100%; border: 0; background: #000; }
+
+    /* Fullscreen: <main> fills the screen, iframe + deck scale automatically
+       (the deck-stage component listens for resize). Notes panel and header
+       are hidden by the browser since they're not inside the fullscreen
+       element. Press Esc or F to exit. */
+    main:fullscreen { width: 100vw; height: 100vh; }
+    main:-webkit-full-screen { width: 100vw; height: 100vh; }
+
+    aside {
+      background: #16161a; border-left: 1px solid #2a2a30;
+      display: flex; flex-direction: column; overflow: hidden;
+      padding: 20px 24px;
+    }
+    .notes-meta {
+      font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase;
+      color: #8a8473; margin-bottom: 12px;
+    }
+    .notes-body { font-size: 16px; line-height: 1.55; white-space: pre-wrap;
+                  overflow: auto; flex: 1; }
+    .notes-body:empty::before {
+      content: "(no notes for this slide)"; opacity: 0.5; font-style: italic;
+    }
+    .err { padding: 24px; color: #ff8a6a; font-size: 14px; line-height: 1.5; }
+  </style>
+</head>
+<body data-notes="on">
+  <header>
+    <span class="title">Deck viewer</span>
+    <span class="path" id="deck-path"></span>
+    <span class="spacer"></span>
+    <button id="prev" title="Previous slide (←)">‹ Prev</button>
+    <button id="next" title="Next slide (→)">Next ›</button>
+    <button id="present" title="Present fullscreen (F)">⛶ Present</button>
+    <button id="toggle-notes" aria-pressed="true" title="Toggle notes panel">Notes</button>
+    <button id="toggle-tweaks" aria-pressed="false" disabled
+            title="Tweaks unavailable — this deck has not registered a Tweaks bridge">Tweaks</button>
+    <button id="open-direct" title="Open deck in a new tab">↗ Open</button>
+  </header>
+
+  <main>
+    <iframe id="deck" allow="autoplay; fullscreen" tabindex="0"></iframe>
+  </main>
+
+  <aside>
+    <div class="notes-meta" id="notes-meta">Slide —</div>
+    <div class="notes-body" id="notes-body"></div>
+  </aside>
+
+<script>
+(() => {
+  const params = new URLSearchParams(location.search);
+  const deckPath = params.get('deck');
+  const iframe = document.getElementById('deck');
+  const pathEl = document.getElementById('deck-path');
+  const notesMeta = document.getElementById('notes-meta');
+  const notesBody = document.getElementById('notes-body');
+  const toggleNotesBtn = document.getElementById('toggle-notes');
+  const toggleTweaksBtn = document.getElementById('toggle-tweaks');
+
+  if (!deckPath) {
+    document.querySelector('main').innerHTML =
+      '<div class="err">No deck specified.<br><br>Usage: <code>viewer.html?deck=../output/&lt;slug&gt;/presentation.html</code></div>';
+    return;
+  }
+
+  iframe.src = deckPath;
+  pathEl.textContent = deckPath;
+
+  let notes = [];
+  let currentIdx = 0;
+
+  iframe.addEventListener('load', () => {
+    try {
+      const tag = iframe.contentDocument.getElementById('speaker-notes');
+      if (tag) notes = JSON.parse(tag.textContent || '[]');
+    } catch (e) {
+      console.warn('[viewer] could not read speaker-notes:', e);
+    }
+    renderNotes(currentIdx);
+  });
+
+  function renderNotes(idx) {
+    notesMeta.textContent = `Slide ${idx + 1}${notes.length ? ` of ${notes.length}` : ''}`;
+    notesBody.textContent = notes[idx] || '';
+  }
+
+  window.addEventListener('message', (e) => {
+    const data = e.data;
+    if (!data || typeof data !== 'object') return;
+
+    if ('slideIndexChanged' in data) {
+      currentIdx = Number(data.slideIndexChanged) || 0;
+      renderNotes(currentIdx);
+      return;
+    }
+
+    // Fallback for decks that push notes via postMessage instead of relying
+    // on contentDocument access (file:// origin can block cross-document reads).
+    if (data.type === 'speakerNotes' && Array.isArray(data.notes)) {
+      notes = data.notes;
+      renderNotes(currentIdx);
+      return;
+    }
+
+    if (data.type === '__edit_mode_available') {
+      toggleTweaksBtn.disabled = false;
+      toggleTweaksBtn.title = 'Toggle Tweaks mode — show/hide the deck-side panel';
+      return;
+    }
+    if (data.type === '__edit_mode_set_keys') {
+      try {
+        const key = '__tweaks:' + deckPath;
+        const prev = JSON.parse(localStorage.getItem(key) || '{}');
+        const next = Object.assign({}, prev, data.edits || {});
+        localStorage.setItem(key, JSON.stringify(next));
+      } catch (e) { /* ignore */ }
+      return;
+    }
+  });
+
+  function sendKey(key) {
+    try {
+      const ev = new KeyboardEvent('keydown', { key, bubbles: true });
+      iframe.contentDocument?.dispatchEvent(ev);
+    } catch (e) { /* ignore */ }
+  }
+  function postToDeck(msg) {
+    iframe.contentWindow?.postMessage(msg, '*');
+  }
+
+  document.getElementById('prev').onclick = () => sendKey('ArrowLeft');
+  document.getElementById('next').onclick = () => sendKey('ArrowRight');
+  document.getElementById('open-direct').onclick = () => window.open(deckPath, '_blank');
+
+  // Fullscreen presentation mode. Fullscreens <main> (which contains the
+  // iframe) so deck-stage auto-scales to the full screen. Browser hides the
+  // header + side panel since they're outside the fullscreen element.
+  //
+  // After entering fullscreen we explicitly focus the iframe so the
+  // deck-stage component's NATIVE keydown listener (running inside the
+  // iframe) receives arrows/space directly — no fragile synthetic-event
+  // forwarding from the parent. Without this, keypresses go to the parent
+  // window (the "Present" button still has focus from the click) and have
+  // to be relayed via sendKey, which can silently fail on file:// origins
+  // where the iframe is treated as cross-origin.
+  const mainEl = document.querySelector('main');
+  function focusDeck() {
+    iframe.focus();
+    try { iframe.contentWindow?.focus(); } catch (e) { /* ignore */ }
+  }
+  function togglePresent() {
+    const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+    if (fsEl) {
+      (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    } else {
+      const req = mainEl.requestFullscreen || mainEl.webkitRequestFullscreen;
+      if (req) {
+        const result = req.call(mainEl);
+        // requestFullscreen returns a Promise in modern browsers; focus
+        // after it resolves so focus() actually lands on the right element.
+        if (result && typeof result.then === 'function') {
+          result.then(focusDeck).catch(() => {});
+        } else {
+          setTimeout(focusDeck, 50);
+        }
+      }
+    }
+  }
+  document.getElementById('present').onclick = togglePresent;
+  // When the user exits fullscreen (Esc or via OS), no-op — focus naturally
+  // returns to the page. Listening here in case we want to add UI feedback
+  // later.
+  document.addEventListener('fullscreenchange', () => {
+    const fs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+    document.getElementById('present').setAttribute('aria-pressed', String(fs));
+  });
+
+  toggleNotesBtn.onclick = () => {
+    const on = document.body.dataset.notes !== 'off' ? 'off' : 'on';
+    document.body.dataset.notes = on;
+    toggleNotesBtn.setAttribute('aria-pressed', String(on === 'on'));
+  };
+
+  toggleTweaksBtn.onclick = () => {
+    const on = toggleTweaksBtn.getAttribute('aria-pressed') !== 'true';
+    toggleTweaksBtn.setAttribute('aria-pressed', String(on));
+    postToDeck({ type: on ? '__activate_edit_mode' : '__deactivate_edit_mode' });
+  };
+
+  window.addEventListener('keydown', (e) => {
+    if (['ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown', ' '].includes(e.key)) {
+      sendKey(e.key);
+    } else if (e.key === 'f' || e.key === 'F') {
+      // Don't intercept if the user is typing somewhere.
+      const t = e.target;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      e.preventDefault();
+      togglePresent();
+    }
+  });
+})();
+</script>
+</body>
+</html>

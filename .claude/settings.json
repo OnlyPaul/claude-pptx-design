@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Read",
+      "Write",
+      "Edit",
+      "Glob",
+      "Grep",
+      "Bash(open:*)",
+      "Bash(mkdir:*)",
+      "Bash(cp:*)",
+      "Bash(ls:*)",
+      "Bash(cat:*)",
+      "Bash(node scripts/*)",
+      "Bash(python3 scripts/*)",
+      "Bash(scripts/doctor.sh)",
+      "Bash(scripts/*.sh)",
+      "Bash(npm install:*)",
+      "Bash(playwright:*)",
+      "Bash(soffice:*)",
+      "Bash(python3 -m markitdown:*)"
+    ],
+    "ask": [
+      "Bash(rm:*)",
+      "Bash(npm uninstall:*)",
+      "Bash(brew:*)"
+    ]
+  }
+}
