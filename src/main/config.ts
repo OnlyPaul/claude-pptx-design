@@ -44,13 +44,7 @@ function configPath(userDataDir: string): string {
 function isValidPaths(value: unknown): value is ResolvedPaths {
   if (!value || typeof value !== 'object') return false;
   const paths = value as Record<string, unknown>;
-  const keys: ReadonlyArray<keyof ResolvedPaths> = [
-    'uv',
-    'node',
-    'pnpm',
-    'python3',
-    'claude',
-  ];
+  const keys: ReadonlyArray<keyof ResolvedPaths> = ['uv', 'node', 'pnpm', 'python3', 'claude'];
   for (const key of keys) {
     const v = paths[key];
     if (v !== null && typeof v !== 'string') return false;

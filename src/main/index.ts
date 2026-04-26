@@ -3,6 +3,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { app, BrowserWindow } from 'electron';
+import { resolveAndPersistPaths } from './paths.js';
 
 // CommonJS-friendly __dirname when bundled by Vite into CJS, with an ESM-safe
 // fallback so the file typechecks under the Node + Electron tsconfig.
@@ -46,7 +47,17 @@ function createMainWindow(): BrowserWindow {
   return win;
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
+  // BOOT-07: resolve and persist absolute tool paths before opening the
+  // renderer (D-20, D-22). Wrapped in try/catch so an unexpected resolver
+  // failure cannot block the empty-shell window — Phase 3 owns the
+  // user-facing blocking UI.
+  try {
+    await resolveAndPersistPaths(app.getPath('userData'));
+  } catch (err) {
+    console.warn('[bootstrap] resolveAndPersistPaths failed:', err);
+  }
+
   createMainWindow();
 
   app.on('activate', () => {
