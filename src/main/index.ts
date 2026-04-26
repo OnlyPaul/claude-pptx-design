@@ -2,18 +2,43 @@
 
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { app, BrowserWindow } from 'electron';
+import { app, BrowserWindow, type WebContents } from 'electron';
+import {
+  acquireAcpSession,
+  killSessionForDebug,
+  releaseAcpSession,
+  sendPrompt,
+  shutdownAllAcpSessions,
+} from './acp-manager.js';
 import { terminateRegisteredChildren } from './child-processes.js';
+import {
+  configureFileWatcher,
+  startWatcher,
+  stopAllWatchers,
+} from './file-watcher.js';
+import { createHttpServer } from './http-server.js';
+import { CHANNELS, pushToRenderer, registerIpc } from './ipc.js';
+import { initLogSink, logLine } from './log-sink.js';
 import { resolveAndPersistPaths } from './paths.js';
+import { initSessionStore } from './session-store.js';
+import { acquireSingleInstanceLock } from './single-instance.js';
 
 // CommonJS-friendly __dirname when bundled by Vite into CJS, with an ESM-safe
 // fallback so the file typechecks under the Node + Electron tsconfig.
 const moduleDirname =
   typeof __dirname !== 'undefined' ? __dirname : path.dirname(fileURLToPath(import.meta.url));
 
-// Phase 1 (D-07): empty branded window sized 1280x800.
+// Phase 1 (D-07): empty branded window sized 1280x800 (preserved).
 const WINDOW_WIDTH = 1280;
 const WINDOW_HEIGHT = 800;
+
+// Track the main window's WebContents so IPC fanout has somewhere to push.
+let mainWindow: BrowserWindow | null = null;
+
+function getMainWebContents(): WebContents | null {
+  if (!mainWindow || mainWindow.isDestroyed()) return null;
+  return mainWindow.webContents;
+}
 
 function createMainWindow(): BrowserWindow {
   const win = new BrowserWindow({
@@ -45,38 +70,161 @@ function createMainWindow(): BrowserWindow {
     win.show();
   });
 
+  win.on('closed', () => {
+    if (mainWindow === win) mainWindow = null;
+  });
+
   return win;
 }
 
-app.whenReady().then(async () => {
-  // BOOT-07: resolve and persist absolute tool paths before opening the
-  // renderer (D-20, D-22). Wrapped in try/catch so an unexpected resolver
-  // failure cannot block the empty-shell window — Phase 3 owns the
-  // user-facing blocking UI.
-  try {
-    await resolveAndPersistPaths(app.getPath('userData'));
-  } catch (err) {
-    console.warn('[bootstrap] resolveAndPersistPaths failed:', err);
-  }
+// D-49 — single-instance lock at the very top, BEFORE any async work.
+// If the lock is denied, this process is a duplicate; acquireSingleInstanceLock
+// has already called app.quit() — we MUST early-return without scheduling
+// further work.
+const ownsLock = acquireSingleInstanceLock();
+if (!ownsLock) {
+  // Nothing else to do; the duplicate's app.quit() has been invoked.
+  // Skip the rest of module initialization for this process.
+} else {
+  // Fix W9: hoist closeServer registration to module top so a boot error
+  // before listen() resolves leaves an HTTP cleanup hook still scheduled.
+  // The handler defaults to a no-op; once listen() resolves we replace it
+  // with `() => closeServer()`.
+  let closeServerHandler: () => Promise<void> = async () => {
+    /* no-op until http-server.listen() resolves */
+  };
+  app.on('before-quit', () => {
+    void closeServerHandler();
+  });
 
-  createMainWindow();
+  app.whenReady().then(async () => {
+    // D-48 — install log sink before any other module logs. logLine is a
+    // no-op until this resolves, so order matters.
+    initLogSink();
+    void logLine('INFO', '[main]', 'app ready — beginning Phase 2 boot sequence');
 
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) {
-      createMainWindow();
+    // BOOT-07 (Phase 1) — resolve and persist absolute tool paths. Wrapped in
+    // try/catch so an unexpected resolver failure cannot block the shell window.
+    try {
+      await resolveAndPersistPaths(app.getPath('userData'));
+    } catch (err) {
+      console.warn('[bootstrap] resolveAndPersistPaths failed:', err);
+      void logLine('WARN', '[main]', `resolveAndPersistPaths failed: ${String(err)}`);
+    }
+
+    // D-37 — start localhost HTTP server + WS on shared port.
+    const repoRoot = path.resolve(process.cwd());
+    const httpServer = createHttpServer({ repoRoot });
+    let port = 0;
+    let broadcast: (msg: unknown) => void = () => {
+      /* no-op until listen resolves */
+    };
+    let closeServer: () => Promise<void> = async () => {
+      /* no-op */
+    };
+    try {
+      const handle = await httpServer.listen();
+      port = handle.port;
+      broadcast = handle.broadcast;
+      closeServer = handle.close;
+      void logLine('INFO', '[main]', `http server bound port=${port}`);
+    } catch (err) {
+      void logLine('ERROR', '[main]', `http server failed to listen: ${String(err)}`);
+    }
+
+    // D-34 — session store boot hook (no-op for now).
+    initSessionStore();
+
+    // D-41/D-43 — configure file watcher with broadcast hook + push relay.
+    configureFileWatcher({ repoRoot, broadcast, getMainWebContents });
+
+    // D-26 — register IPC channels with deps.
+    // Fix B1: acquireAcpSession is invoked with getMainWebContents so the
+    //         resulting AcpSessionRuntime can store it for module-scope helpers.
+    // Fix W5: the result shape is `{ ok, reason? }`; surface `reason` to the
+    //         renderer so it can render "previous session shutting down — try again"
+    //         when the warm-reuse state gate rejects (state ∈ SHUTTING_DOWN/KILLED).
+    // Fix W6: sessionRelease NO LONGER stops the watcher — the watcher must keep
+    //         broadcasting reload events during the warm-idle window. Watcher
+    //         teardown lives at the TTL clean-shutdown branch in acp-manager.ts
+    //         (Plan 04 onTtlExpired). Same for sessionKillDebug — the child's
+    //         exit handler in acp-manager tears down the watcher on the
+    //         subsequent TTL/exit path.
+    registerIpc({
+      port,
+      getMainWebContents,
+      acpSend: (slug, msg) => sendPrompt(slug, msg),
+      sessionAcquire: async (slug) => {
+        const result = await acquireAcpSession(slug, getMainWebContents);
+        if (result.ok) startWatcher(slug);
+        // Fix W5: forward the optional reason so the renderer can distinguish
+        // 'busy', 'shutting-down', 'invalid-slug', 'spawn-failed'.
+        return result.ok ? { ok: true } : { ok: false, reason: result.reason };
+      },
+      sessionRelease: async (slug) => {
+        // Fix W6: do NOT stop the watcher here. wantsShutdown=true is set by
+        // Plan 04 releaseAcpSession; the TTL teardown path (Plan 04
+        // onTtlExpired) stops the watcher once isIdle() returns true.
+        const result = releaseAcpSession(slug);
+        return { ok: result.ok };
+      },
+      sessionKillDebug: async (slug) => {
+        // Fix W6: do NOT stop the watcher here. The child.kill('SIGKILL')
+        // schedules a child 'exit' which Plan 04's handleExit treats as a
+        // crash; that path tears down the session entry and watcher cleanup
+        // follows the same TTL/exit path.
+        const result = killSessionForDebug(slug);
+        return { ok: result.ok };
+      },
+    });
+
+    mainWindow = createMainWindow();
+
+    // Push server:ready once the renderer is loaded; the renderer cannot
+    // fetch the port until it has subscribed via preload, so this push is
+    // gated on did-finish-load.
+    mainWindow.webContents.on('did-finish-load', () => {
+      pushToRenderer(CHANNELS.serverReady, { port }, getMainWebContents);
+      void logLine('INFO', '[main]', `pushed server:ready port=${port}`);
+    });
+
+    app.on('activate', () => {
+      if (BrowserWindow.getAllWindows().length === 0) {
+        mainWindow = createMainWindow();
+      }
+    });
+
+    // Fix W9: closeServer registration is hoisted to module top below; here
+    // we just wire the actual close fn into the hoisted handler closure now
+    // that listen() has resolved.
+    closeServerHandler = () =>
+      closeServer().catch(() => {
+        /* ignore */
+      });
+  });
+
+  app.on('window-all-closed', () => {
+    if (process.platform !== 'darwin') {
+      app.quit();
     }
   });
-});
 
-app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') {
-    app.quit();
-  }
-});
-
-// Pitfall 1: synchronously terminate every registered child process before
-// Electron exits. Phase 1 has no spawn sites yet — this hook just guarantees
-// later phases never leak ACP / Python / localhost-server children on quit.
-app.on('before-quit', () => {
-  terminateRegisteredChildren();
-});
+  // Pitfall 1 + Pitfall 3 (RESEARCH §"Stdin close ≠ kill"):
+  // Graceful path FIRST — close ACP child stdin and stop watchers; then
+  // Phase 1's terminateRegisteredChildren() provides the SIGTERM/SIGKILL
+  // fallback. This ordering is mandatory: SIGTERM-first on Windows maps
+  // to TerminateProcess and skips agent.dispose() cleanup.
+  app.on('before-quit', () => {
+    try {
+      shutdownAllAcpSessions();
+    } catch {
+      /* ignore — sink may not be available */
+    }
+    try {
+      stopAllWatchers();
+    } catch {
+      /* ignore */
+    }
+    terminateRegisteredChildren();
+  });
+}
