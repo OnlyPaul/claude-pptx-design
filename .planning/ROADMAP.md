@@ -32,8 +32,31 @@
 **Success criteria:**
 1. `uv sync --locked` succeeds from a clean clone on macOS and Windows
 2. `uv run python scripts/verify.py output/<existing-deck>/presentation.html` produces a passing report (no regression vs. existing pip3 path)
-3. `npm run start` launches the empty Electron window; `npm run package` produces a signed macOS bundle and an unsigned-but-installable Windows artifact
+3. `pnpm start` launches the empty Electron window; `pnpm package` produces a signed macOS bundle and an unsigned-but-installable Windows artifact *(macOS arm64 verified locally; Windows artifact deferred until first Windows build)*
 4. `scripts/doctor.sh` reports green on both OSes after running its install hints
+
+**Execution plans:**
+
+**Wave 1**
+- `01-01` — uv project migration, lockfile, verifier invocation, and doctor rewrite (BOOT-06, BOOT-07)
+
+**Wave 2 *(blocked on Wave 1 completion)***
+- `01-02` — Electron Forge/Vite/React/Tailwind config, TypeScript configs, and packaging setup (SHELL-01)
+
+**Wave 3 *(blocked on Wave 2 completion)***
+- `01-03` — secure empty branded Electron window and renderer scaffold (SHELL-01)
+
+**Wave 4 *(blocked on Wave 3 completion)***
+- `01-04` — absolute tool-path persistence and child-process cleanup scaffold (BOOT-07, SHELL-01)
+
+**Cross-cutting constraints:**
+- Preserve one root-level package with `"type": "module"` and no pnpm workspaces.
+- pnpm is the package manager; `pnpm-lock.yaml` is the only lockfile; `.npmrc` hoists Electron/Forge/Vite (D-23).
+- Biome is the sole linter/formatter — no ESLint, no Prettier (D-24).
+- Keep Phase 2 transport dependencies out of Phase 1.
+- Use secure renderer defaults: `nodeIntegration: false`, `contextIsolation: true`, `sandbox: true`.
+- Route Python tooling through uv and persist absolute tool paths before future subprocess work.
+- Respect Phase 1 context D-14/D-15: macOS packaging is arm64-only in this phase; universal macOS output is deferred.
 
 **Plan-phase research:** none — Electron Forge + Vite + uv are well-documented standard scaffolds.
 

@@ -9,18 +9,19 @@ See: `.planning/PROJECT.md` (updated 2026-04-26)
 
 **Core value:** A user can install the app, complete a guided dependency bootstrap, and ship a finished deck (HTML + PPTX) without ever touching a terminal — with no quality regression vs. the current `/deck` CLI workflow.
 
-**Current focus:** Phase 1 — Foundation (uv migration + Electron scaffold)
+**Current focus:** Phase 1 — Foundation complete ✓ — ready for Phase 2 (Transport Backbone)
 
 ## Milestone — v1
 
 | Phase | Status | Plans | Progress |
 |-------|--------|-------|----------|
-| 1 — Foundation | ○ Not started | 0/0 | 0% |
+| 1 — Foundation | ✓ Complete | 4/4 | 100% |
 | 2 — Transport Backbone | ○ Not started | 0/0 | 0% |
 | 3 — First End-to-End Path | ○ Not started | 0/0 | 0% |
 | 4 — Streaming + Tweaks + Open + Export | ○ Not started | 0/0 | 0% |
 
-**Overall:** 0/50 requirements verified · ████░░░░░░ 0%
+**Overall:** 3/50 requirements verified · █░░░░░░░░░ 6%
+*(BOOT-06, BOOT-07, SHELL-01 covered by Phase 1)*
 
 ## Active Configuration
 
@@ -55,10 +56,13 @@ See: `.planning/PROJECT.md` (updated 2026-04-26)
 - **ACP package migration**: `@zed-industries/claude-code-acp` → `@agentclientprotocol/claude-agent-acp@0.31.0` (verified via `npm view`). PRD and PROJECT.md migrated.
 - **6 high-severity PRD gaps resolved** before requirements lock: viewer empty/error states + ACP crash recovery added (VIEWER-03, VIEWER-04, ACP-05); live-reload debounce folded into LIVE-01; export success toast added (EXPORT-02); message edit/retry deferred to v2 pending ACP capability check; transcript storage format deferred to plan-phase 4.
 - **EDITMODE race policy**: best-effort + agent notice (TWEAKS-04 description). Documented as a v1 known limitation.
+- **TS toolchain swap (Phase 1, mid-execute)**: pnpm replaces npm (lockfile is `pnpm-lock.yaml`; `.npmrc` hoists Electron/Forge/Vite for pnpm strict store). Biome replaces the ESLint/Prettier slot (sole linter+formatter; `pnpm lint`, `pnpm format`, `pnpm format:check`). User retained Vite+Forge — rsbuild was considered and dropped. Captured as D-23, D-24 in `01-CONTEXT.md`. BOOT-07 path-resolver schema renamed `npm` → `pnpm` to match.
 
 ## Next Step
 
-Run `/gsd-discuss-phase 1` to gather phase-1 context, or `/gsd-plan-phase 1` to skip directly to planning.
+Phase 1 complete. Run `/gsd-discuss-phase 2` (or `/gsd-plan-phase 2` if context already gathered) to begin Transport Backbone.
 
 ---
 *State initialized: 2026-04-26*
+*Phase 1 planned: 2026-04-26*
+*Phase 1 executed: 2026-04-26*
