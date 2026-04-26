@@ -9,7 +9,8 @@ Claude-style two-pane layout: streaming chat with the agent on the left, a
 live deck preview with presenter controls and deck-authored Tweaks on the
 right, plus a gallery home screen for switching between decks. The agent is
 **vanilla Claude Code** spawned over the [Agent Client Protocol
-(ACP)](https://zed.dev/acp) via the `claude-code-acp` adapter — every
+(ACP)](https://zed.dev/acp) via the `claude-agent-acp` adapter
+(`@agentclientprotocol/claude-agent-acp` — formerly `@zed-industries/claude-code-acp`, deprecated and renamed in March 2026) — every
 existing skill, slash command, and verifier subagent works unchanged.
 
 ## Core Value
@@ -62,7 +63,7 @@ quality regression vs. the current `/deck` CLI workflow.
 - [ ] **BOOT-05**: Returning launches re-run the checklist silently; required regressions return the user to the blocking bootstrap, optional regressions surface a non-blocking banner
 - [ ] **BOOT-06**: Repo gains `pyproject.toml` and `uv.lock`; `scripts/doctor.sh` is updated from `pip3` checks to `uv`/`.venv` checks
 - [ ] **BOOT-07**: All Python tooling (verifier, markitdown) is invoked via `uv run` against the project-local `.venv/`, not against system Python
-- [ ] **ACP-01**: App spawns `@zed-industries/claude-code-acp` as a child process from the Electron main process and bridges JSON-RPC stdio to the renderer via Electron IPC
+- [ ] **ACP-01**: App spawns `@agentclientprotocol/claude-agent-acp` (bin: `claude-agent-acp`) as a child process from the Electron main process and bridges JSON-RPC stdio to the renderer via Electron IPC
 - [ ] **ACP-02**: One ACP session per active deck; lifecycle owned by main
 - [ ] **ACP-03**: App does not fork, patch, or wrap Claude Code — `.claude/skills/`, `.claude/settings.json` permissions, `.claude/agents/*`, and slash commands all behave identically to terminal `claude`
 - [ ] **ACP-04**: App inherits the user's existing Claude Code / ACP adapter auth; first run diagnoses missing auth and explains how to fix it
@@ -106,9 +107,12 @@ Tweaks controls are **not** the v1 product behavior. PRD overrides design on
 any conflict.
 
 **Agent transport — newest dependency:** Agent Client Protocol (ACP) is
-relatively recent. The `@zed-industries/claude-code-acp` adapter is the
-official bridge. Stack research must verify current versions, recommended
-session-management patterns, and JSON-RPC framing details before planning.
+relatively recent. The official bridge is
+`@agentclientprotocol/claude-agent-acp` (v0.31.0 as of 2026-04-24). The
+older Zed-namespaced package `@zed-industries/claude-code-acp` was
+deprecated on npm with a "renamed" message; the bin name also changed from
+`claude-code-acp` to `claude-agent-acp`. v1 targets the new package
+exclusively. Framing is JSON-RPC 2.0 over NDJSON stdio.
 
 **Bootstrap is the riskiest UX surface:** The product depends on a clean,
 guided install of node/npm/python/uv/playwright-chromium across macOS and
@@ -123,7 +127,7 @@ but is not allowed to *interpose* on the agent's authoring loop.
 ## Constraints
 
 - **Tech stack — desktop wrapper**: Electron, not Tauri — Tauri's per-platform webviews introduce rendering drift that hurts the "what you see is what you'll present" promise (PRD §3.1, §6.6)
-- **Tech stack — agent transport**: `@zed-industries/claude-code-acp` over stdio JSON-RPC, spawned from Electron main; bridged to renderer via IPC (PRD §3.2)
+- **Tech stack — agent transport**: `@agentclientprotocol/claude-agent-acp` over stdio JSON-RPC (NDJSON framing), spawned from Electron main; bridged to renderer via IPC (PRD §3.2). Note: replaces the deprecated `@zed-industries/claude-code-acp`.
 - **Tech stack — Python**: `uv` is canonical for v1 — `pyproject.toml`, `uv.lock`, `.venv/`, `uv run` for all Python subprocesses (PRD §3.4, §6.8)
 - **Tech stack — viewer transport**: Slides served from a localhost-only HTTP server (random port) rooted at `output/`; live reload via WebSocket/SSE on the same server (PRD §3.3) — required to avoid `file://` CORS for fonts, ES modules, `fetch`
 - **Distribution**: Do not bundle Node, Python, Chromium, or LibreOffice — install on first run (PRD §5)

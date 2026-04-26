@@ -1,6 +1,14 @@
 # PRD — claude-pptx-design Desktop App
 
 > Status: draft · Owner: TBD · Last updated: 2026-04-26
+>
+> **Adapter rename (2026-04-26):** All references to
+> `@zed-industries/claude-code-acp` have been updated to
+> `@agentclientprotocol/claude-agent-acp`. The original Zed-namespaced
+> package was deprecated on npm with the message "This package has been
+> renamed to @agentclientprotocol/claude-agent-acp. Please migrate to
+> continue receiving updates." The bin name also changed from
+> `claude-code-acp` to `claude-agent-acp`. v1 targets the new package.
 
 ## 1. Product
 
@@ -18,7 +26,8 @@ worked on — with no window swapping and no terminal required.
 The agent is **vanilla Claude Code**. The app does not embed a custom
 agent or re-implement the `/deck` workflow. It speaks to a locally-spawned
 Claude Code process via the [Agent Client Protocol
-(ACP)](https://zed.dev/acp) using the `claude-code-acp` adapter, so every
+(ACP)](https://zed.dev/acp) using the `claude-agent-acp` adapter
+(`@agentclientprotocol/claude-agent-acp`), so every
 skill, slash command, and verifier subagent in the repo continues to work
 unchanged. The app is, in effect, an ACP-native UI shell over the existing
 CLI workflow.
@@ -64,7 +73,7 @@ CLI workflow.
    dependencies are healthy, so setup is blocking rather than skippable.
 
 7. **Vanilla Claude Code under the hood.** Agent communication uses
-   `@zed-industries/claude-code-acp` over stdio JSON-RPC. The app does
+   `@agentclientprotocol/claude-agent-acp` over stdio JSON-RPC. The app does
    not fork, patch, or wrap Claude Code — it spawns it. Skills,
    permissions (`.claude/settings.json`), subagents, and slash commands
    work identically to running `claude` in a terminal.
@@ -158,8 +167,8 @@ CLI workflow.
   promise.
 
 ### 3.2 Agent transport
-- `@zed-industries/claude-code-acp` spawned as a child process from
-  the Electron main process.
+- `@agentclientprotocol/claude-agent-acp` (bin: `claude-agent-acp`)
+  spawned as a child process from the Electron main process.
 - JSON-RPC over stdio bridged to the renderer via Electron IPC.
 - One ACP session per active deck. Session lifecycle owned by main.
 - Opening an existing deck starts a fresh ACP session with an explicit
