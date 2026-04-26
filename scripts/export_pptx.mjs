@@ -35,7 +35,9 @@ const SLIDE_H_IN = SLIDE_H_PX / 96;
 async function main() {
   const [deckArg, modeArg = 'screenshots', outArg] = process.argv.slice(2);
   if (!deckArg) {
-    console.error('Usage: node scripts/export_pptx.mjs <deck.html> [screenshots|editable] [out.pptx]');
+    console.error(
+      'Usage: node scripts/export_pptx.mjs <deck.html> [screenshots|editable] [out.pptx]',
+    );
     process.exit(2);
   }
 
@@ -48,9 +50,9 @@ async function main() {
   if (modeArg === 'editable') {
     console.error(
       'Editable PPTX export is delegated to the vendored `pptx` skill.\n' +
-      'In your Claude Code session, ask:\n' +
-      `  "Use the pptx skill to rebuild ${deckArg} as an editable PowerPoint with PptxGenJS."\n` +
-      'The skill will read your slide structure and emit native shapes/text.'
+        'In your Claude Code session, ask:\n' +
+        `  "Use the pptx skill to rebuild ${deckArg} as an editable PowerPoint with PptxGenJS."\n` +
+        'The skill will read your slide structure and emit native shapes/text.',
     );
     process.exit(0);
   }
@@ -98,8 +100,8 @@ async function main() {
   const slideCount = await page.evaluate(() => {
     const stage = document.querySelector('deck-stage');
     if (!stage) return 0;
-    return [...stage.children].filter(el =>
-      !['SCRIPT','STYLE','TEMPLATE'].includes(el.tagName)).length;
+    return [...stage.children].filter((el) => !['SCRIPT', 'STYLE', 'TEMPLATE'].includes(el.tagName))
+      .length;
   });
 
   if (!slideCount) {
@@ -142,11 +144,13 @@ async function main() {
   await pres.writeFile({ fileName: outPath });
   console.log(`Done. ${outPath}`);
   if (notes.length && notes.length !== slideCount) {
-    console.warn(`[warn] notes count (${notes.length}) != slide count (${slideCount}) — extras ignored, missing left blank.`);
+    console.warn(
+      `[warn] notes count (${notes.length}) != slide count (${slideCount}) — extras ignored, missing left blank.`,
+    );
   }
 }
 
-main().catch(err => {
+main().catch((err) => {
   console.error(err);
   process.exit(1);
 });

@@ -12,7 +12,10 @@
     "typecheck": "tsc -p tsconfig.main.json --noEmit && tsc -p tsconfig.preload.json --noEmit && tsc -p tsconfig.renderer.json --noEmit",
     "doctor": "scripts/doctor.sh",
     "verify": "uv run python scripts/verify.py",
-    "export": "node scripts/export_pptx.mjs"
+    "export": "node scripts/export_pptx.mjs",
+    "lint": "biome lint",
+    "format": "biome format --write",
+    "format:check": "biome format"
   },
   "dependencies": {
     "electron": "^41.0.0",

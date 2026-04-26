@@ -1,0 +1,42 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.4.13/schema.json",
+  "files": {
+    "includes": [
+      "src/**",
+      "scripts/**/*.mjs",
+      "scripts/**/*.ts",
+      "forge.config.ts",
+      "vite.*.config.ts",
+      "!**/node_modules",
+      "!**/out",
+      "!**/.vite",
+      "!**/output",
+      "!**/dist",
+      "!**/assets",
+      "!**/.claude",
+      "!**/design",
+      "!**/.planning",
+      "!**/uv.lock",
+      "!**/pnpm-lock.yaml"
+    ]
+  },
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 100
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "recommended": true
+    }
+  },
+  "javascript": {
+    "formatter": {
+      "trailingCommas": "all",
+      "quoteStyle": "single",
+      "semicolons": "always"
+    }
+  }
+}
