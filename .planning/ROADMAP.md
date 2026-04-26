@@ -93,6 +93,24 @@
 4. Slide picker → slide N → file change → reload → still on slide N
 5. Closing a deck while a tool call is in flight does NOT kill the ACP child; teardown happens when the tool completes
 
+**Plans:** 8 plans
+
+**Execution plans:**
+
+**Wave 1 (parallelizable — no shared file conflicts)**
+- `02-01` — add Phase 2 deps + Vite main-bundle externals + verify build
+- `02-02` — log sink + single-instance lock + IPC channel registry (foundational infra)
+- `02-03` — activity-state machine + session store (SESSION-01, SESSION-02)
+
+**Wave 2 *(blocked on Wave 1 completion)***
+- `02-04` — ACP manager + bridge: spawn, NDJSON framing, bounded queue, crash policy, stderr classifier (ACP-01..ACP-06)
+- `02-05` — HTTP server + WebSocket upgrade + path-traversal guard + CSP (VIEWER-01)
+- `02-06` — chokidar watcher + 800ms debounce + WS broadcast (VIEWER-02, LIVE-01)
+
+**Wave 3 *(blocked on Wave 2 completion)***
+- `02-07` — wire all Phase 2 services into `src/main/index.ts` boot sequence + before-quit graceful path
+- `02-08` — preload typed surface + renderer Zustand stores + PHASE-2-STUB renderer (LIVE-02)
+
 **Plan-phase research:** YES — read the `@agentclientprotocol/claude-agent-acp` source for `newSession` / `loadSession` / `unstable_resumeSession` signatures and stdio framing details. ACP session-management patterns are not well-documented publicly.
 
 **Pitfalls addressed:** stdio deadlock (Pitfall #1, via ACP-06), session leaks on rapid nav (Pitfall #2 via SESSION-01/02 state machine), live-reload storm (Pitfall #4 via debounce).
