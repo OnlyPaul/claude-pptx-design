@@ -6,8 +6,8 @@ export default defineConfig({
     sourcemap: 'inline',
     lib: {
       entry: 'src/main/index.ts',
-      formats: ['es'],
-      fileName: () => 'index.mjs',
+      formats: ['cjs'],
+      fileName: () => 'main.js',
     },
     rollupOptions: {
       external: ['electron'],
