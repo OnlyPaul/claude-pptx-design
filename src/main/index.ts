@@ -3,6 +3,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { app, BrowserWindow } from 'electron';
+import { terminateRegisteredChildren } from './child-processes.js';
 import { resolveAndPersistPaths } from './paths.js';
 
 // CommonJS-friendly __dirname when bundled by Vite into CJS, with an ESM-safe
@@ -71,4 +72,11 @@ app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') {
     app.quit();
   }
+});
+
+// Pitfall 1: synchronously terminate every registered child process before
+// Electron exits. Phase 1 has no spawn sites yet — this hook just guarantees
+// later phases never leak ACP / Python / localhost-server children on quit.
+app.on('before-quit', () => {
+  terminateRegisteredChildren();
 });

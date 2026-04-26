@@ -91,7 +91,7 @@ echo "===================================="
 echo
 echo "Core runtimes:"
 check "node"   node   "Install Node 20+: brew install node"
-check "npm"    npm    "Bundled with node"
+check "pnpm"   pnpm   "Install pnpm: https://pnpm.io/installation"
 check "uv"     uv     "Install uv: curl -LsSf https://astral.sh/uv/install.sh | sh"
 
 echo
@@ -130,18 +130,18 @@ fi
 echo
 echo "PPTX export (Node):"
 # Check global or local pptxgenjs / playwright (node side)
-if [ -d "node_modules/pptxgenjs" ] || { npm root -g >/dev/null 2>&1 && [ -d "$(npm root -g)/pptxgenjs" ]; }; then
+if [ -d "node_modules/pptxgenjs" ] || { pnpm root -g >/dev/null 2>&1 && [ -d "$(pnpm root -g)/pptxgenjs" ]; }; then
   printf "${GREEN}✓${NC} %-22s ${DIM}(installed)${NC}\n" "pptxgenjs"
   ok=$((ok + 1))
 else
-  printf "${RED}✗${NC} %-22s ${YELLOW}missing${NC} ${DIM}— npm install pptxgenjs playwright${NC}\n" "pptxgenjs"
+  printf "${RED}✗${NC} %-22s ${YELLOW}missing${NC} ${DIM}— pnpm add pptxgenjs playwright${NC}\n" "pptxgenjs"
   miss=$((miss + 1))
 fi
-if [ -d "node_modules/playwright" ] || { npm root -g >/dev/null 2>&1 && [ -d "$(npm root -g)/playwright" ]; }; then
+if [ -d "node_modules/playwright" ] || { pnpm root -g >/dev/null 2>&1 && [ -d "$(pnpm root -g)/playwright" ]; }; then
   printf "${GREEN}✓${NC} %-22s ${DIM}(installed)${NC}\n" "playwright (node)"
   ok=$((ok + 1))
 else
-  printf "${RED}✗${NC} %-22s ${YELLOW}missing${NC} ${DIM}— npm install playwright${NC}\n" "playwright (node)"
+  printf "${RED}✗${NC} %-22s ${YELLOW}missing${NC} ${DIM}— pnpm add playwright${NC}\n" "playwright (node)"
   miss=$((miss + 1))
 fi
 
@@ -179,7 +179,7 @@ if [ "$miss" -gt 0 ]; then
   echo "Quick install for missing dependencies (Mac):"
   echo
   echo "  # Node deps (PPTX export)"
-  echo "  cd $(pwd) && npm install pptxgenjs playwright"
+  echo "  cd $(pwd) && pnpm install"
   echo
   echo "  # Python deps (verifier)"
   echo "  uv sync --locked"
