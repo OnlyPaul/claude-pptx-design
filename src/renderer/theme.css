@@ -1,0 +1,40 @@
+@import "tailwindcss";
+
+:root {
+  --color-accent: #6e8aff;
+  /* glass tokens (D-08): match design/app.html aurora palette */
+  --glass-bg: rgba(20, 22, 36, 0.6);
+  --glass-border: rgba(255, 255, 255, 0.08);
+  --glass-strong: rgba(255, 255, 255, 0.16);
+  --ink: #e7e9f3;
+  --ink-soft: #b9bdd0;
+}
+
+@theme {
+  --color-accent: #6e8aff;
+  --color-ink: #e7e9f3;
+  --color-ink-soft: #b9bdd0;
+  --color-glass-bg: rgba(20, 22, 36, 0.6);
+  --color-glass-border: rgba(255, 255, 255, 0.08);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  color: var(--ink);
+  background-color: #0a0d18;
+  background-image:
+    radial-gradient(ellipse 70% 60% at 18% 22%, rgba(110, 138, 255, 0.42), transparent 60%),
+    radial-gradient(ellipse 60% 50% at 82% 78%, rgba(176, 102, 220, 0.3), transparent 60%),
+    radial-gradient(ellipse 50% 40% at 60% 50%, rgba(70, 200, 220, 0.1), transparent 70%),
+    linear-gradient(135deg, #060914 0%, #0e1224 50%, #050810 100%);
+  background-attachment: fixed;
+  font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "ss01", "cv11";
+}
