@@ -9,14 +9,14 @@ See: `.planning/PROJECT.md` (updated 2026-04-26)
 
 **Core value:** A user can install the app, complete a guided dependency bootstrap, and ship a finished deck (HTML + PPTX) without ever touching a terminal — with no quality regression vs. the current `/deck` CLI workflow.
 
-**Current focus:** Phase 2 — Transport Backbone — context captured ✓ — ready for `/gsd-plan-phase 2`
+**Current focus:** Phase 2 — Transport Backbone — planned ✓ — ready for `/gsd-execute-phase 2`
 
 ## Milestone — v1
 
 | Phase | Status | Plans | Progress |
 |-------|--------|-------|----------|
 | 1 — Foundation | ✓ Complete | 4/4 | 100% |
-| 2 — Transport Backbone | ◐ Context gathered | 0/0 | 0% |
+| 2 — Transport Backbone | ◐ Ready to execute | 8/8 planned | 0% |
 | 3 — First End-to-End Path | ○ Not started | 0/0 | 0% |
 | 4 — Streaming + Tweaks + Open + Export | ○ Not started | 0/0 | 0% |
 
@@ -60,10 +60,12 @@ See: `.planning/PROJECT.md` (updated 2026-04-26)
 
 ## Next Step
 
-Phase 2 context captured (auto mode). Run `/gsd-plan-phase 2` to research + plan Transport Backbone.
+Phase 2 planned (8 plans across 3 waves; 2 plan-checker iterations to clear 4 blockers + 6 warnings). Run `/gsd-execute-phase 2` to execute Transport Backbone.
 
 ---
 *State initialized: 2026-04-26*
 *Phase 1 planned: 2026-04-26*
 *Phase 1 executed: 2026-04-26*
 *Phase 2 context: 2026-04-26 (auto mode)*
+*Phase 2 research: 2026-04-26 (ACP package source-verified)*
+*Phase 2 planned: 2026-04-27 (8 plans, verification passed iteration 2/3)*

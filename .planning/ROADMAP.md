@@ -97,19 +97,29 @@
 
 **Execution plans:**
 
-**Wave 1 (parallelizable — no shared file conflicts)**
+**Wave 1 (parallelizable — disjoint files)**
 - `02-01` — add Phase 2 deps + Vite main-bundle externals + verify build
 - `02-02` — log sink + single-instance lock + IPC channel registry (foundational infra)
-- `02-03` — activity-state machine + session store (SESSION-01, SESSION-02)
 
-**Wave 2 *(blocked on Wave 1 completion)***
-- `02-04` — ACP manager + bridge: spawn, NDJSON framing, bounded queue, crash policy, stderr classifier (ACP-01..ACP-06)
-- `02-05` — HTTP server + WebSocket upgrade + path-traversal guard + CSP (VIEWER-01)
-- `02-06` — chokidar watcher + 800ms debounce + WS broadcast (VIEWER-02, LIVE-01)
+**Wave 2 *(blocked on Wave 1 completion — intra-wave depends_on chains serialize 03→04, 05→06→04)***
+- `02-03` — activity-state machine + session store (SESSION-01, SESSION-02) *(depends on 02-02)*
+- `02-04` — ACP manager + bridge: spawn, NDJSON framing, bounded queue, crash policy, stderr classifier (ACP-01..ACP-06) *(depends on 02-01, 02-02, 02-03, 02-06)*
+- `02-05` — HTTP server + WebSocket upgrade + path-traversal guard + CSP (VIEWER-01) *(depends on 02-01, 02-02)*
+- `02-06` — chokidar watcher + 800ms debounce + WS broadcast (VIEWER-02, LIVE-01) *(depends on 02-01, 02-02, 02-05)*
 
 **Wave 3 *(blocked on Wave 2 completion)***
 - `02-07` — wire all Phase 2 services into `src/main/index.ts` boot sequence + before-quit graceful path
 - `02-08` — preload typed surface + renderer Zustand stores + PHASE-2-STUB renderer (LIVE-02)
+
+**Cross-cutting constraints:**
+- Use `@agentclientprotocol/claude-agent-acp@0.31.0` (NOT the deprecated `@zed-industries/claude-code-acp`).
+- Vite main-bundle: `chokidar`, `ws`, `express`, `@agentclientprotocol/claude-agent-acp` must be `external` in `vite.main.config.ts.build.rollupOptions.external` (chokidar 5 is ESM-only).
+- Single ACP child per slug, `MAX_LIVE_SESSIONS = 1`; spawned via Node `child_process.spawn` (not Electron `UtilityProcess`).
+- 800 ms trailing-edge debounce on top of chokidar's 300 ms `awaitWriteFinish` — explicitly overrides LIVE-01's nominal 300–500 ms in favor of PITFALLS §4 reload-storm prevention.
+- `app.requestSingleInstanceLock()` must run synchronously at startup, BEFORE any async work in `whenReady()`.
+- Centralized log sink (`src/main/log-sink.ts`) writes via `app.getPath('logs')` with 5 MB rotation; every Phase 2 module logs through it.
+- Stub renderer is **disposable** — every component carries `// PHASE-2-STUB: remove in Phase 3 (SHELL-02)` so Phase 3's planner can grep + delete.
+- Auto-replay of last prompt after crash is **deferred to Phase 4** (when deck-context handoff exists); Phase 2 surfaces a banner and lets the user re-send manually.
 
 **Plan-phase research:** YES — read the `@agentclientprotocol/claude-agent-acp` source for `newSession` / `loadSession` / `unstable_resumeSession` signatures and stdio framing details. ACP session-management patterns are not well-documented publicly.
 
