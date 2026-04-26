@@ -1,0 +1,12 @@
+[project]
+name = "claude-pptx-design"
+version = "0.1.0"
+description = "Python tooling for claude-pptx-design verification and document conversion."
+requires-python = ">=3.10"
+dependencies = [
+  "playwright>=1.45.0",
+  "markitdown>=0.1.0",
+]
+
+[tool.uv]
+managed = true
