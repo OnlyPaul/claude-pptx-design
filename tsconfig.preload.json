@@ -5,5 +5,5 @@
     "types": ["node", "electron"],
     "outDir": ".vite/build/preload"
   },
-  "include": ["src/preload/**/*.ts"]
+  "include": ["src/preload/**/*.ts", "src/forge-env.d.ts"]
 }

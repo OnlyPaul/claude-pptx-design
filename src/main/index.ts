@@ -1,2 +1,63 @@
-// scaffold placeholder — Plan 01-03 implements
-export {};
+/// <reference path="../forge-env.d.ts" />
+
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { app, BrowserWindow } from 'electron';
+
+// CommonJS-friendly __dirname when bundled by Vite into CJS, with an ESM-safe
+// fallback so the file typechecks under the Node + Electron tsconfig.
+const moduleDirname =
+  typeof __dirname !== 'undefined' ? __dirname : path.dirname(fileURLToPath(import.meta.url));
+
+// Phase 1 (D-07): empty branded window sized 1280x800.
+const WINDOW_WIDTH = 1280;
+const WINDOW_HEIGHT = 800;
+
+function createMainWindow(): BrowserWindow {
+  const win = new BrowserWindow({
+    width: WINDOW_WIDTH,
+    height: WINDOW_HEIGHT,
+    backgroundColor: '#0b0d18',
+    show: false,
+    webPreferences: {
+      preload: path.join(moduleDirname, 'preload.js'),
+      nodeIntegration: false,
+      contextIsolation: true,
+      sandbox: true,
+    },
+  });
+
+  // Forge plugin-vite injects MAIN_WINDOW_VITE_DEV_SERVER_URL in dev and
+  // MAIN_WINDOW_VITE_NAME in production for the renderer named `main_window`.
+  if (typeof MAIN_WINDOW_VITE_DEV_SERVER_URL !== 'undefined' && MAIN_WINDOW_VITE_DEV_SERVER_URL) {
+    void win.loadURL(MAIN_WINDOW_VITE_DEV_SERVER_URL);
+  } else {
+    const rendererName =
+      typeof MAIN_WINDOW_VITE_NAME !== 'undefined' && MAIN_WINDOW_VITE_NAME
+        ? MAIN_WINDOW_VITE_NAME
+        : 'main_window';
+    void win.loadFile(path.join(moduleDirname, '..', 'renderer', rendererName, 'index.html'));
+  }
+
+  win.once('ready-to-show', () => {
+    win.show();
+  });
+
+  return win;
+}
+
+app.whenReady().then(() => {
+  createMainWindow();
+
+  app.on('activate', () => {
+    if (BrowserWindow.getAllWindows().length === 0) {
+      createMainWindow();
+    }
+  });
+});
+
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') {
+    app.quit();
+  }
+});
