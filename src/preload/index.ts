@@ -1,14 +1,93 @@
-import { contextBridge } from 'electron';
+import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
 
-// Phase 1 (D-10): expose only a typed empty `electronAPI` surface so Phase 2
-// has a known mounting point. No IPC, filesystem, or shell access.
-const electronAPI: Record<string, never> = Object.freeze({});
+// ============================================================================
+// Phase 2 (D-47): typed electronAPI bridge — replaces Phase 1's empty placeholder.
+//
+// Pattern A: request/response via ipcRenderer.invoke
+// Pattern B: push events via ipcRenderer.on, with unsubscribe-returning helpers
+//
+// Channel names are duplicated from src/main/ipc.ts CHANNELS by design — this
+// preload file is the single source of truth for the renderer-facing string
+// literals. Renaming requires updating both files.
+// ============================================================================
+
+export interface AcpChunkPayload {
+  slug: string;
+  kind:
+    | 'user_message_chunk'
+    | 'agent_message_chunk'
+    | 'agent_thought_chunk'
+    | 'tool_call'
+    | 'tool_call_update'
+    | 'plan'
+    | 'available_commands_update'
+    | 'current_mode_update'
+    | 'config_option_update'
+    | 'session_info_update'
+    | 'usage_update'
+    | 'stream-end'
+    | 'unknown'
+    | string;
+  data: unknown;
+}
+
+export interface AcpErrorPayload {
+  slug?: string;
+  code: 'auth-not-configured' | 'spawn-failed' | 'crash' | 'timeout' | 'crash-loop';
+  stderrTail: string;
+  exitCode: number | null;
+}
+
+export interface AcpCrashPayload {
+  slug: string;
+  attempt: 1 | 2;
+  willRetry: boolean;
+}
+
+export interface ViewerReloadPayload {
+  slug: string;
+  path: string;
+  ts: number;
+}
+
+export interface ServerReadyPayload {
+  port: number;
+}
+
+// ---- Pattern B: subscribe helper that returns its own unsubscribe ----
+function on<T>(channel: string, listener: (payload: T) => void): () => void {
+  const wrapped = (_event: IpcRendererEvent, payload: T): void => listener(payload);
+  ipcRenderer.on(channel, wrapped);
+  return (): void => {
+    ipcRenderer.off(channel, wrapped);
+  };
+}
+
+const electronAPI = Object.freeze({
+  // ---- Pattern A: request/response ----
+  acpSend: (slug: string, msg: string) =>
+    ipcRenderer.invoke('acp:send', slug, msg) as Promise<{ ok: boolean }>,
+  sessionAcquire: (slug: string) =>
+    ipcRenderer.invoke('session:acquire', slug) as Promise<{ ok: boolean }>,
+  sessionRelease: (slug: string) =>
+    ipcRenderer.invoke('session:release', slug) as Promise<{ ok: boolean }>,
+  sessionKillDebug: (slug: string) =>
+    ipcRenderer.invoke('session:kill-debug', slug) as Promise<{ ok: boolean }>,
+  serverGetPort: () => ipcRenderer.invoke('server:get-port') as Promise<number>,
+
+  // ---- Pattern B: push subscriptions (each returns its own unsubscribe) ----
+  onAcpChunk: (cb: (p: AcpChunkPayload) => void): (() => void) => on('acp:chunk', cb),
+  onAcpError: (cb: (p: AcpErrorPayload) => void): (() => void) => on('acp:error', cb),
+  onAcpCrash: (cb: (p: AcpCrashPayload) => void): (() => void) => on('acp:crash', cb),
+  onViewerReload: (cb: (p: ViewerReloadPayload) => void): (() => void) => on('viewer:reload', cb),
+  onServerReady: (cb: (p: ServerReadyPayload) => void): (() => void) => on('server:ready', cb),
+});
 
 contextBridge.exposeInMainWorld('electronAPI', electronAPI);
 
 declare global {
   interface Window {
-    electronAPI: Record<string, never>;
+    electronAPI: ElectronAPI;
   }
 }
 
