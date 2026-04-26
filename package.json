@@ -19,11 +19,17 @@
     "format:check": "biome format"
   },
   "dependencies": {
+    "@agentclientprotocol/claude-agent-acp": "0.31.0",
+    "chokidar": "^5.0.0",
+    "express": "^5.0.0",
     "playwright": "^1.45.0",
     "pptxgenjs": "^3.12.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "tailwindcss": "^4.0.0"
+    "tailwindcss": "^4.0.0",
+    "ws": "^8.0.0",
+    "zustand": "^5.0.12",
+    "zutron": "latest"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.0.0",
@@ -35,8 +41,10 @@
     "@electron/notarize": "^3.1.1",
     "@electron/osx-sign": "^2.4.0",
     "@tailwindcss/vite": "^4.0.0",
+    "@types/express": "^5.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "@types/ws": "^8.0.0",
     "@vitejs/plugin-react": "^6.0.1",
     "electron": "^41.0.0",
     "electron-devtools-installer": "^4.0.0",
