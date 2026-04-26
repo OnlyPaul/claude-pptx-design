@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "mode": "interactive",
+  "granularity": "coarse",
+  "parallelization": true,
+  "commit_docs": true,
+  "model_profile": "balanced",
+  "models": {
+    "researcher": "claude-sonnet-4-6",
+    "synthesizer": "claude-sonnet-4-6",
+    "roadmapper": "claude-sonnet-4-6",
+    "planner": "claude-sonnet-4-6",
+    "plan_checker": "claude-sonnet-4-6",
+    "executor": "claude-sonnet-4-6",
+    "verifier": "claude-sonnet-4-6"
+  },
+  "workflow": {
+    "research": true,
+    "plan_check": true,
+    "verifier": true,
+    "nyquist_validation": false,
+    "auto_advance": false
+  },
+  "planning": {
+    "sub_repos": [],
+    "branching_strategy": "trunk"
+  }
+}
