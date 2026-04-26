@@ -9,14 +9,14 @@ See: `.planning/PROJECT.md` (updated 2026-04-26)
 
 **Core value:** A user can install the app, complete a guided dependency bootstrap, and ship a finished deck (HTML + PPTX) without ever touching a terminal — with no quality regression vs. the current `/deck` CLI workflow.
 
-**Current focus:** Phase 2 — Transport Backbone — executing Wave 2 via `/gsd-execute-phase 2`
+**Current focus:** Phase 2 — Transport Backbone — Wave 3 merged, awaiting verification via `/gsd-execute-phase 2`
 
 ## Milestone — v1
 
 | Phase | Status | Plans | Progress |
 |-------|--------|-------|----------|
 | 1 — Foundation | ✓ Complete | 4/4 | 100% |
-| 2 — Transport Backbone | ◆ Executing | 5/8 | 62% |
+| 2 — Transport Backbone | ◆ Verifying | 8/8 | 100% |
 | 3 — First End-to-End Path | ○ Not started | 0/0 | 0% |
 | 4 — Streaming + Tweaks + Open + Export | ○ Not started | 0/0 | 0% |
 
