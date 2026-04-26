@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>claude-pptx-design — desktop</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+  <style>
+    :root {
+      /* Cool, modern app shell. Deck content brings its own palette; the
+         shell is a calm container — not a sibling of the deck's design. */
+      --paper:        #f5f6f9;       /* near-white, faintly cool */
+      --ink:          #0e1119;       /* near-black, slate-blue tint */
+      --ink-soft:     #1a1f2c;
+      --muted:        #6a7188;
+      --muted-soft:   #9098ad;
+      --rule:         rgba(14, 17, 25, 0.08);
+      --rule-strong:  rgba(14, 17, 25, 0.16);
+
+      /* Single shell accent — electric vapor blue. */
+      --accent:       #6e8aff;
+      --accent-soft:  rgba(110, 138, 255, 0.14);
+      --accent-edge:  rgba(110, 138, 255, 0.34);
+      --accent-deep:  #4d6bef;
+
+      /* Status (no relation to the accent) */
+      --ok:           #46c08a;
+      --warn:         #e0a84a;
+      --err:          #e26a6a;
+
+      /* Glass — refraction, not frost. Sits over a deep indigo desktop. */
+      --glass:        rgba(255, 255, 255, 0.10);
+      --glass-strong: rgba(255, 255, 255, 0.16);
+      --glass-deep:   rgba(255, 255, 255, 0.26);
+      --glass-edge:   rgba(255, 255, 255, 0.28);
+      --glass-shadow: 0 1px 0 rgba(255,255,255,0.18) inset, 0 0 0 1px rgba(255,255,255,0.06), 0 12px 40px rgba(0,0,0,0.35), 0 2px 8px rgba(0,0,0,0.20);
+
+      --display-font: 'Bricolage Grotesque', system-ui, sans-serif;
+      --sans-font:    'Inter', system-ui, sans-serif;
+      --mono-font:    'IBM Plex Mono', ui-monospace, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; }
+    body {
+      font-family: var(--sans-font);
+      color: var(--ink);
+      background: #0a0d18;
+      -webkit-font-smoothing: antialiased;
+      font-feature-settings: "ss01", "cv11";
+    }
+
+    /* Aurora desktop — deep indigo with vapor blooms so the glass refracts.
+       Shell-only; nothing to do with the deck content. */
+    .desktop {
+      position: fixed; inset: 0;
+      background:
+        radial-gradient(ellipse 70% 60% at 18% 22%, rgba(110, 138, 255, 0.42), transparent 60%),
+        radial-gradient(ellipse 60% 50% at 82% 78%, rgba(176, 102, 220, 0.30), transparent 60%),
+        radial-gradient(ellipse 50% 40% at 60% 50%, rgba(70, 200, 220, 0.10), transparent 70%),
+        linear-gradient(135deg, #060914 0%, #0e1224 50%, #050810 100%);
+    }
+    .desktop::before {
+      /* Subtle film grain */
+      content: ""; position: absolute; inset: 0;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.20 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+      opacity: 0.55; pointer-events: none;
+      mix-blend-mode: overlay;
+    }
+
+    /* The app window — frameless, custom titlebar, rounded.
+       Light interior so the content reads cleanly, but the chrome edges
+       borrow the desktop's aurora through translucency. */
+    .window {
+      position: absolute;
+      inset: 22px;
+      border-radius: 16px;
+      overflow: hidden;
+      background: var(--paper);
+      box-shadow:
+        0 0 0 0.5px rgba(255,255,255,0.18),
+        0 0 0 1px rgba(0,0,0,0.6),
+        0 1px 0 rgba(255,255,255,0.5) inset,
+        0 40px 100px rgba(0,0,0,0.55),
+        0 8px 24px rgba(0,0,0,0.30);
+      display: grid;
+      grid-template-rows: 38px 1fr;
+    }
+
+    /* Custom titlebar — frameless, draggable feel */
+    .titlebar {
+      display: grid;
+      grid-template-columns: 80px 1fr 80px;
+      align-items: center;
+      padding: 0 14px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.78), rgba(245,246,249,0.92));
+      border-bottom: 0.5px solid var(--rule);
+      backdrop-filter: blur(20px) saturate(1.4);
+      -webkit-app-region: drag;
+      position: relative;
+      z-index: 10;
+    }
+    .traffic { display: flex; gap: 8px; align-items: center; -webkit-app-region: no-drag; }
+    .light { width: 12px; height: 12px; border-radius: 50%; cursor: pointer; }
+    .light.r { background: #ec6a5e; box-shadow: inset 0 0 0 0.5px rgba(0,0,0,0.18); }
+    .light.y { background: #f5bf4f; box-shadow: inset 0 0 0 0.5px rgba(0,0,0,0.18); }
+    .light.g { background: #61c554; box-shadow: inset 0 0 0 0.5px rgba(0,0,0,0.18); }
+
+    .titlebar-center {
+      text-align: center;
+      font-family: var(--mono-font);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+    }
+    .titlebar-right {
+      display: flex; justify-content: flex-end; gap: 6px;
+      -webkit-app-region: no-drag;
+    }
+    .tb-btn {
+      appearance: none; background: transparent; border: 0; cursor: pointer;
+      padding: 4px 8px; border-radius: 6px;
+      color: var(--muted);
+      font-size: 13px;
+      display: inline-flex; align-items: center; gap: 4px;
+    }
+    .tb-btn:hover { background: rgba(14, 17, 25, 0.06); color: var(--ink); }
+
+    /* Main content area inside window */
+    .content { position: relative; overflow: hidden; height: 100%; min-height: 0; }
+
+    /* ----- Glass primitives -----
+       Used inside the (light) window over translucent surfaces, AND for
+       overlays that float over the desktop. Two flavors:
+         .glass / .glass-strong   — light glass for use inside the window
+         .glass-dark              — for surfaces backed by the dark desktop
+    */
+    .glass {
+      background: rgba(255,255,255,0.55);
+      backdrop-filter: blur(20px) saturate(1.6);
+      -webkit-backdrop-filter: blur(20px) saturate(1.6);
+      border: 0.5px solid rgba(255,255,255,0.7);
+      box-shadow: 0 1px 0 rgba(255,255,255,0.7) inset, 0 0 0 0.5px rgba(14,17,25,0.06), 0 8px 32px rgba(14,17,25,0.06);
+      border-radius: 12px;
+    }
+    .glass-strong {
+      background: rgba(255,255,255,0.78);
+      backdrop-filter: blur(24px) saturate(1.7);
+      -webkit-backdrop-filter: blur(24px) saturate(1.7);
+      border: 0.5px solid rgba(255,255,255,0.85);
+      box-shadow: 0 1px 0 rgba(255,255,255,0.8) inset, 0 0 0 0.5px rgba(14,17,25,0.08), 0 12px 40px rgba(14,17,25,0.10);
+      border-radius: 12px;
+    }
+    .glass-dark {
+      background: var(--glass);
+      backdrop-filter: blur(28px) saturate(1.8);
+      -webkit-backdrop-filter: blur(28px) saturate(1.8);
+      border: 0.5px solid var(--glass-edge);
+      box-shadow: var(--glass-shadow);
+      border-radius: 12px;
+      color: white;
+    }
+
+    /* Buttons */
+    .btn {
+      appearance: none; cursor: pointer; border: 0;
+      font-family: var(--sans-font); font-size: 13px; font-weight: 500;
+      padding: 9px 16px; border-radius: 8px;
+      display: inline-flex; align-items: center; gap: 8px;
+      transition: transform 80ms ease, background 140ms ease, box-shadow 140ms ease;
+      white-space: nowrap;
+    }
+    .btn:active { transform: translateY(0.5px); }
+    .btn-primary {
+      background: linear-gradient(180deg, var(--accent) 0%, var(--accent-deep) 100%);
+      color: white;
+      box-shadow: 0 1px 0 rgba(255,255,255,0.25) inset, 0 1px 2px rgba(40,60,180,0.30), 0 0 0 0.5px rgba(60,80,200,0.5);
+    }
+    .btn-primary:hover { filter: brightness(1.06); }
+    .btn-ghost {
+      background: rgba(14,17,25,0.04);
+      color: var(--ink);
+      border: 0.5px solid var(--rule);
+    }
+    .btn-ghost:hover { background: rgba(14,17,25,0.08); }
+    .btn-glass {
+      background: rgba(255,255,255,0.7);
+      backdrop-filter: blur(20px) saturate(1.5);
+      -webkit-backdrop-filter: blur(20px) saturate(1.5);
+      color: var(--ink);
+      border: 0.5px solid rgba(255,255,255,0.85);
+      box-shadow: 0 1px 0 rgba(255,255,255,0.7) inset, 0 1px 2px rgba(14,17,25,0.06);
+    }
+    .btn-glass:hover { background: rgba(255,255,255,0.9); }
+
+    /* Chip / pill */
+    .chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-family: var(--mono-font);
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 0.5px solid var(--rule);
+      background: rgba(255,255,255,0.55);
+      color: var(--muted);
+    }
+    .chip.accent { color: var(--accent-deep); border-color: var(--accent-edge); background: var(--accent-soft); }
+
+    /* Dot indicators */
+    .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+    .dot.green { background: var(--ok);   box-shadow: 0 0 8px rgba(70,192,138,0.55); }
+    .dot.amber { background: var(--warn); box-shadow: 0 0 8px rgba(224,168,74,0.55); }
+    .dot.red   { background: var(--err);  box-shadow: 0 0 8px rgba(226,106,106,0.55); }
+    .dot.blue  { background: var(--accent); box-shadow: 0 0 8px rgba(110,138,255,0.6); }
+
+    /* Scrollbars */
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(14,17,25,0.16); border-radius: 999px; border: 2.5px solid transparent; background-clip: padding-box; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(14,17,25,0.28); border: 2.5px solid transparent; background-clip: padding-box; }
+
+    /* Type helpers */
+    .display { font-family: var(--display-font); font-variation-settings: "opsz" 96, "SOFT" 50; letter-spacing: -0.025em; }
+    .mono { font-family: var(--mono-font); }
+    .eyebrow { font-family: var(--mono-font); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+
+    /* Subtle entry animations */
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    .fade-up { animation: fadeUp 380ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+
+    /* Cursor + caret */
+    @keyframes blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+    .caret { display: inline-block; width: 2px; height: 1.05em; background: currentColor; vertical-align: text-bottom; animation: blink 1s steps(1) infinite; margin-left: 2px; }
+
+    /* Loading shimmer for thumbnails */
+    @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+    .shimmer { background: linear-gradient(90deg, rgba(28,33,24,0.04), rgba(28,33,24,0.10), rgba(28,33,24,0.04)); background-size: 200% 100%; animation: shimmer 1.6s ease-in-out infinite; }
+  </style>
+</head>
+<body>
+  <div class="desktop"></div>
+  <div id="root"></div>
+
+  <script type="text/babel" src="tweaks-panel.jsx"></script>
+  <script type="text/babel" src="components/icons.jsx"></script>
+  <script type="text/babel" src="components/deck-thumb.jsx"></script>
+  <script type="text/babel" src="components/gallery.jsx"></script>
+  <script type="text/babel" src="components/composer.jsx"></script>
+  <script type="text/babel" src="components/chat.jsx"></script>
+  <script type="text/babel" src="components/viewer.jsx"></script>
+  <script type="text/babel" src="components/workspace.jsx"></script>
+  <script type="text/babel" src="components/tweaks.jsx"></script>
+  <script type="text/babel" src="app.jsx"></script>
+</body>
+</html>
