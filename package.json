@@ -6,7 +6,7 @@
   "description": "Claude Code workflow for HTML slide deck design + PPTX export. Local equivalent of claude.ai/design.",
   "scripts": {
     "doctor": "scripts/doctor.sh",
-    "verify": "python3 scripts/verify.py",
+    "verify": "uv run python scripts/verify.py",
     "export": "node scripts/export_pptx.mjs"
   },
   "dependencies": {
