@@ -147,66 +147,64 @@ Explicitly excluded. Documented to prevent scope creep.
 
 ## Traceability
 
-Phase mapping is filled in by the roadmapper during phase creation.
-
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| BOOT-06 | TBD | Pending |
-| BOOT-07 | TBD | Pending |
-| SHELL-01 | TBD | Pending |
-| SHELL-02 | TBD | Pending |
-| SHELL-03 | TBD | Pending |
-| ACP-01 | TBD | Pending |
-| ACP-02 | TBD | Pending |
-| ACP-03 | TBD | Pending |
-| ACP-04 | TBD | Pending |
-| ACP-05 | TBD | Pending |
-| ACP-06 | TBD | Pending |
-| VIEWER-01 | TBD | Pending |
-| VIEWER-02 | TBD | Pending |
-| VIEWER-03 | TBD | Pending |
-| VIEWER-04 | TBD | Pending |
-| LIVE-01 | TBD | Pending |
-| LIVE-02 | TBD | Pending |
-| ITERATE-01 | TBD | Pending |
-| GALLERY-01 | TBD | Pending |
-| GALLERY-02 | TBD | Pending |
-| NEW-01 | TBD | Pending |
-| NEW-02 | TBD | Pending |
-| COMPOSER-01 | TBD | Pending |
-| COMPOSER-02 | TBD | Pending |
-| WORKSPACE-01 | TBD | Pending |
-| WORKSPACE-02 | TBD | Pending |
-| WORKSPACE-03 | TBD | Pending |
-| CHAT-01 | TBD | Pending |
-| CHAT-02 | TBD | Pending |
-| CHAT-03 | TBD | Pending |
-| CHAT-04 | TBD | Pending |
-| OPEN-01 | TBD | Pending |
-| OPEN-02 | TBD | Pending |
-| SESSION-01 | TBD | Pending |
-| SESSION-02 | TBD | Pending |
-| SESSION-03 | TBD | Pending |
-| SESSION-04 | TBD | Pending |
-| TWEAKS-01 | TBD | Pending |
-| TWEAKS-02 | TBD | Pending |
-| TWEAKS-03 | TBD | Pending |
-| TWEAKS-04 | TBD | Pending |
-| TWEAKS-05 | TBD | Pending |
-| EXPORT-01 | TBD | Pending |
-| EXPORT-02 | TBD | Pending |
-| BOOT-01 | TBD | Pending |
-| BOOT-02 | TBD | Pending |
-| BOOT-03 | TBD | Pending |
-| BOOT-04 | TBD | Pending |
-| BOOT-05 | TBD | Pending |
-| BOOT-08 | TBD | Pending |
-| KBD-01 | TBD | Pending |
+| BOOT-06 | Phase 1 | Pending |
+| BOOT-07 | Phase 1 | Pending |
+| SHELL-01 | Phase 1 | Pending |
+| ACP-01 | Phase 2 | Pending |
+| ACP-02 | Phase 2 | Pending |
+| ACP-03 | Phase 2 | Pending |
+| ACP-04 | Phase 2 | Pending |
+| ACP-05 | Phase 2 | Pending |
+| ACP-06 | Phase 2 | Pending |
+| VIEWER-01 | Phase 2 | Pending |
+| VIEWER-02 | Phase 2 | Pending |
+| LIVE-01 | Phase 2 | Pending |
+| LIVE-02 | Phase 2 | Pending |
+| SESSION-01 | Phase 2 | Pending |
+| SESSION-02 | Phase 2 | Pending |
+| BOOT-01 | Phase 3 | Pending |
+| BOOT-02 | Phase 3 | Pending |
+| BOOT-03 | Phase 3 | Pending |
+| BOOT-04 | Phase 3 | Pending |
+| BOOT-05 | Phase 3 | Pending |
+| BOOT-08 | Phase 3 | Pending |
+| SHELL-02 | Phase 3 | Pending |
+| SHELL-03 | Phase 3 | Pending |
+| GALLERY-01 | Phase 3 | Pending |
+| GALLERY-02 | Phase 3 | Pending |
+| NEW-01 | Phase 3 | Pending |
+| NEW-02 | Phase 3 | Pending |
+| COMPOSER-01 | Phase 3 | Pending |
+| COMPOSER-02 | Phase 3 | Pending |
+| WORKSPACE-01 | Phase 3 | Pending |
+| WORKSPACE-03 | Phase 3 | Pending |
+| VIEWER-03 | Phase 3 | Pending |
+| VIEWER-04 | Phase 3 | Pending |
+| SESSION-03 | Phase 3 | Pending |
+| SESSION-04 | Phase 3 | Pending |
+| WORKSPACE-02 | Phase 4 | Pending |
+| CHAT-01 | Phase 4 | Pending |
+| CHAT-02 | Phase 4 | Pending |
+| CHAT-03 | Phase 4 | Pending |
+| CHAT-04 | Phase 4 | Pending |
+| ITERATE-01 | Phase 4 | Pending |
+| TWEAKS-01 | Phase 4 | Pending |
+| TWEAKS-02 | Phase 4 | Pending |
+| TWEAKS-03 | Phase 4 | Pending |
+| TWEAKS-04 | Phase 4 | Pending |
+| TWEAKS-05 | Phase 4 | Pending |
+| OPEN-01 | Phase 4 | Pending |
+| OPEN-02 | Phase 4 | Pending |
+| EXPORT-01 | Phase 4 | Pending |
+| EXPORT-02 | Phase 4 | Pending |
+| KBD-01 | Phase 4 | Pending |
 
 **Coverage:**
 - v1 requirements: 50 total
-- Mapped to phases: 0 (filled by roadmapper)
-- Unmapped: 50 ⚠️
+- Mapped to phases: 50
+- Unmapped: 0 ✓
 
 ## Validated (carried from existing CLI workflow)
 
