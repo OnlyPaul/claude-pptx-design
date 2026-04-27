@@ -2,6 +2,7 @@ import { useEffect, type ReactElement } from 'react';
 import { BootstrapView } from './components/bootstrap/BootstrapView';
 import { Titlebar } from './components/chrome/Titlebar';
 import { GalleryView } from './components/gallery/GalleryView';
+import { WorkspaceView } from './components/workspace/WorkspaceView';
 import { useAppShellStore } from './store/app-shell';
 import { useSessionStatusStore } from './store/session-status-store';
 
@@ -67,20 +68,7 @@ export default function App(): ReactElement {
         >
           {view === 'bootstrap' && <BootstrapView onAllRequiredGreen={onAllRequiredGreen} />}
           {view === 'gallery' && <GalleryView onCreateNew={onCreateNewDeck} />}
-          {view === 'workspace' && (
-            <div
-              style={{
-                flex: 1,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: 'var(--paper)',
-                font: '400 14px var(--sans-font)',
-              }}
-            >
-              Workspace placeholder for slug={activeSlug ?? '(none)'} — wired in Plan 08
-            </div>
-          )}
+          {view === 'workspace' && <WorkspaceView />}
         </main>
       </div>
     </>

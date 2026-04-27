@@ -87,6 +87,15 @@ body {
   }
 }
 
+@keyframes workspace-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   @keyframes warm-dot-pulse {
     0%, 100% {

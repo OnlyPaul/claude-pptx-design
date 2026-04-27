@@ -34,6 +34,7 @@ import { initLogSink, logLine } from './log-sink.js';
 import { resolveAndPersistPaths } from './paths.js';
 import { initSessionStore } from './session-store.js';
 import { acquireSingleInstanceLock } from './single-instance.js';
+import { probeViewer } from './viewer-probe.js';
 
 // CommonJS-friendly __dirname when bundled by Vite into CJS, with an ESM-safe
 // fallback so the file typechecks under the Node + Electron tsconfig.
@@ -268,6 +269,7 @@ if (!ownsLock) {
       bootstrapCancelInstall: async (dep: DepName) => cancelInstall(dep),
       bootstrapGetHelp: async (dep: DepName) => getHelpText(dep),
       galleryList: async () => listDecks(repoRoot),
+      viewerProbe: async (slug: string) => probeViewer(port, slug),
       appGetWorkspaceSplit: async () => {
         const config = loadConfigV2(app.getPath('userData'));
         return config?.ui.workspaceSplit ?? 0.38;
