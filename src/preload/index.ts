@@ -1,4 +1,12 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
+import type {
+  BootstrapInstallDonePayload,
+  BootstrapInstallLinePayload,
+  BootstrapStatusPayload,
+  DepName,
+  SessionStatusPayload,
+  ViewerProbeResult,
+} from '../main/ipc';
 
 // ============================================================================
 // Phase 2 (D-47): typed electronAPI bridge — replaces Phase 1's empty placeholder.
@@ -72,8 +80,24 @@ const electronAPI = Object.freeze({
   sessionRelease: (slug: string) =>
     ipcRenderer.invoke('session:release', slug) as Promise<{ ok: boolean }>,
   sessionKillDebug: (slug: string) =>
-    ipcRenderer.invoke('session:kill-debug', slug) as Promise<{ ok: boolean }>,
+    process.env.NODE_ENV !== 'production'
+      ? (ipcRenderer.invoke('session:kill-debug', slug) as Promise<{ ok: boolean }>)
+      : Promise.resolve({ ok: false }),
   serverGetPort: () => ipcRenderer.invoke('server:get-port') as Promise<number>,
+  bootstrapProbe: () =>
+    ipcRenderer.invoke('bootstrap:probe') as Promise<BootstrapStatusPayload>,
+  bootstrapInstall: (dep: DepName) =>
+    ipcRenderer.invoke('bootstrap:install', dep) as Promise<{ ok: boolean }>,
+  bootstrapCancelInstall: (dep: DepName) =>
+    ipcRenderer.invoke('bootstrap:cancel-install', dep) as Promise<{ ok: boolean }>,
+  bootstrapGetHelp: (dep: DepName) =>
+    ipcRenderer.invoke('bootstrap:get-help', dep) as Promise<string>,
+  viewerProbe: (slug: string) =>
+    ipcRenderer.invoke('viewer:probe', slug) as Promise<ViewerProbeResult>,
+  appGetWorkspaceSplit: () =>
+    ipcRenderer.invoke('app:get-workspace-split') as Promise<number>,
+  appSetWorkspaceSplit: (ratio: number) =>
+    ipcRenderer.invoke('app:set-workspace-split', ratio) as Promise<{ ok: boolean }>,
 
   // ---- Pattern B: push subscriptions (each returns its own unsubscribe) ----
   onAcpChunk: (cb: (p: AcpChunkPayload) => void): (() => void) => on('acp:chunk', cb),
@@ -81,6 +105,14 @@ const electronAPI = Object.freeze({
   onAcpCrash: (cb: (p: AcpCrashPayload) => void): (() => void) => on('acp:crash', cb),
   onViewerReload: (cb: (p: ViewerReloadPayload) => void): (() => void) => on('viewer:reload', cb),
   onServerReady: (cb: (p: ServerReadyPayload) => void): (() => void) => on('server:ready', cb),
+  onBootstrapStatus: (cb: (p: BootstrapStatusPayload) => void): (() => void) =>
+    on<BootstrapStatusPayload>('bootstrap:status', cb),
+  onBootstrapInstallLine: (cb: (p: BootstrapInstallLinePayload) => void): (() => void) =>
+    on<BootstrapInstallLinePayload>('bootstrap:install-line', cb),
+  onBootstrapInstallDone: (cb: (p: BootstrapInstallDonePayload) => void): (() => void) =>
+    on<BootstrapInstallDonePayload>('bootstrap:install-done', cb),
+  onSessionStatus: (cb: (p: SessionStatusPayload) => void): (() => void) =>
+    on<SessionStatusPayload>('session:status', cb),
 });
 
 contextBridge.exposeInMainWorld('electronAPI', electronAPI);
