@@ -13,7 +13,8 @@ tech_stack:
   added: []
   patterns: [electron-ipc-pattern-a, electron-ipc-pattern-b, session-status-push]
 key_files:
-  created: []
+  created:
+    - .planning/phases/03-end-to-end-path/03-03-ipc-channels-SUMMARY.md
   modified:
     - src/main/ipc.ts
     - src/preload/index.ts
@@ -49,13 +50,13 @@ Typed Phase 3 IPC coverage for bootstrap, viewer probe, workspace split, and ses
 - `rtk pnpm build`
   Result: failed because `package.json` does not define a `build` script in this repository.
 - `rtk pnpm typecheck`
-  Result: RTK reported `TypeScript: No errors found` but exited non-zero in this environment.
+  Result: `TypeScript: No errors found`
 - `rtk tsc -p tsconfig.preload.json --noEmit`
   Result: no TypeScript errors.
 - `rtk tsc -p tsconfig.renderer.json --noEmit`
   Result: no TypeScript errors.
 - `rtk tsc -p tsconfig.main.json --noEmit`
-  Result: blocked by a pre-existing type error in `src/main/config.ts`, outside this plan's owned files.
+  Result: no TypeScript errors after Plan 02 landed.
 - Targeted acceptance greps passed for:
   `bootstrap:probe`, `bootstrap:install`, `viewer:probe`, `session:status`, `SessionStatusPayload`, `onSessionStatus`, `onBootstrapInstallDone`, `process.env.NODE_ENV`, and 14 direct `pushToRenderer(CHANNELS.sessionStatus, ...)` callsites.
 - `rtk git diff src/main/activity-state.ts | wc -l`
@@ -70,8 +71,6 @@ None.
 ## Deferred Issues
 
 - Repository-level verification is not fully green because the plan requires `pnpm build`, but this repository currently has no `build` script.
-- Main-process typechecking is blocked by a pre-existing error in `src/main/config.ts`, which is outside this plan's owned files and was not modified here.
-- Git staging and commit metadata are pending elevated permission because writing `.git/index.lock` is blocked by the sandbox.
 
 ## Known Stubs
 

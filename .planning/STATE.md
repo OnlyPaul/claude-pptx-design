@@ -9,7 +9,7 @@ See: `.planning/PROJECT.md` (updated 2026-04-26)
 
 **Core value:** A user can install the app, complete a guided dependency bootstrap, and ship a finished deck (HTML + PPTX) without ever touching a terminal — with no quality regression vs. the current `/deck` CLI workflow.
 
-**Current focus:** Phase 3 planned (2026-04-27) — 8 plans in 3 waves, all 20 REQ-IDs + 20 D-decisions covered. Ready to execute via `/gsd-execute-phase 3`.
+**Current focus:** Phase 3 executing (2026-04-27) — Wave 1 complete (3/8 plans). Wave 2 is next; repo-wide `pnpm build` is still unavailable because `package.json` has no `build` script.
 
 ## Milestone — v1
 
@@ -17,10 +17,10 @@ See: `.planning/PROJECT.md` (updated 2026-04-26)
 |-------|--------|-------|----------|
 | 1 — Foundation | ✓ Complete | 4/4 | 100% |
 | 2 — Transport Backbone | ✓ Complete | 9/9 | 100% |
-| 3 — First End-to-End Path | ◆ Ready to execute | 0/8 | 0% |
+| 3 — First End-to-End Path | ◆ Executing | 3/8 | 38% |
 | 4 — Streaming + Tweaks + Open + Export | ○ Not started | 0/0 | 0% |
 
-**Overall:** 15/50 requirements verified · ███░░░░░░░ 30%
+**Overall:** 15/50 requirements verified · ████░░░░░░ 30%
 *(Phase 1: BOOT-06, BOOT-07, SHELL-01 · Phase 2: ACP-01..06, SESSION-01..02, VIEWER-01..02, LIVE-01..02)*
 
 ## Active Configuration
@@ -60,7 +60,12 @@ See: `.planning/PROJECT.md` (updated 2026-04-26)
 
 ## Next Step
 
-Phase 3 planned 2026-04-27 — 8 plans across 3 waves, all 20 REQ-IDs and all 20 D-decisions (D-51..D-70) covered. Plan checker reported 0 blockers / 3 frontmatter-completeness warnings (resolved). Run `/gsd-execute-phase 3` to execute.
+Continue Phase 3 execution with Wave 2:
+- `03-04` bootstrap installer
+- `03-05` bootstrap UI
+- `03-06` app shell router
+
+Wave 1 completed on 2026-04-27 with Plans `03-01`, `03-02`, and `03-03`. Cross-cutting note: plan verification that requires `pnpm build` remains blocked because the repository does not currently define a `build` script.
 
 ## Outstanding Defects (recorded, not blocking)
 
@@ -80,3 +85,4 @@ Phase 2 also surfaced and fixed two real defects during UAT: preload `.cjs` exte
 *Phase 3 context: 2026-04-27 (20 decisions; 4 areas discussed)*
 *Phase 3 UI-SPEC: 2026-04-27 (6/6 dimensions approved on iteration 2; typography reduced to 4 sizes / 2 weights)*
 *Phase 3 planned: 2026-04-27 (8 plans, 3 waves; checker iteration 1: 0 blockers / 3 frontmatter warnings — resolved inline)*
+*Phase 3 execution: 2026-04-27 (Wave 1 complete: 03-01 theme chrome, 03-02 paths config, 03-03 IPC channels; 3/8 plans done)*
