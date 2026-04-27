@@ -12,13 +12,15 @@ import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { useAcpStore } from './store/acp-store';
 import { useViewerStore } from './store/viewer-store';
 
+const EMPTY_LOG: ReadonlyArray<ReturnType<typeof useAcpStore.getState>['streamLogBySlug'][string][number]> = [];
+
 // ============================================================================
 // PHASE-2-STUB: remove in Phase 3 (SHELL-02)
 // ============================================================================
 function AcpTestSection(): ReactElement {
   const [slug, setSlug] = useState('demo-deck');
   const [msg, setMsg] = useState('');
-  const log = useAcpStore((s) => s.streamLogBySlug[slug] ?? []);
+  const log = useAcpStore((s) => s.streamLogBySlug[slug] ?? EMPTY_LOG);
   const lastTurnEnd = useAcpStore((s) => s.lastTurnEndBySlug[slug] ?? null);
   const append = useAcpStore((s) => s.appendChunk);
   const appendErr = useAcpStore((s) => s.appendError);
