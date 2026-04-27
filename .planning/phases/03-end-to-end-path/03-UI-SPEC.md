@@ -21,9 +21,9 @@ created: 2026-04-27
 | Preset | not applicable |
 | Component library | none — hand-rolled React primitives in `src/renderer/components/` |
 | Icon library | inline SVG (per `design/components/icons.jsx`); no runtime icon lib in v1 |
-| Font (display) | Bricolage Grotesque (variable, 400/500/600/700) |
-| Font (sans/UI) | Inter (400/500/600/700) |
-| Font (mono) | IBM Plex Mono (400/500/600) — used in titlebar caption + install logs |
+| Font (display) | Bricolage Grotesque — load weights 400 + 600 only |
+| Font (sans/UI) | Inter — load weights 400 + 600 only |
+| Font (mono) | IBM Plex Mono — load weights 400 + 600 only — used in titlebar caption + install logs |
 | Font (serif, accent) | Fraunces — declared but reserved; not used in Phase 3 surfaces |
 | Font loading | Google Fonts `<link>` from `index.html` (CSP `font-src` already permits per Phase 2 D-38). Local-bundle decision deferred to executor discretion per CONTEXT §"Claude's Discretion". |
 | Styling engine | Tailwind v4 (CSS-first via `@theme`) + CSS variables in `src/renderer/theme.css` |
@@ -64,13 +64,13 @@ created: 2026-04-27
 
 ## Typography
 
-Three sizes for body/UI (12, 13, 16) plus one display size (28). Two weights total in Phase 3 surfaces (400 regular + 600 semibold). 500 medium is permitted on the primary CTA gradient pill only — see exception note.
+Exactly **4 sizes** (12, 14, 20, 28) and exactly **2 weights** (400 regular + 600 semibold) across all Phase-3 surfaces. The prior 11px caption and 13px label are collapsed into 12px and 14px respectively; the prior 500 medium weight is removed (all former 500 uses move to 600 except caption text, which moves to 400).
 
 | Role | Size | Weight | Line Height | Family |
 |------|------|--------|-------------|--------|
 | Body | 14px | 400 | 1.5 | Inter |
-| Label / button | 13px | 500 | 1.4 | Inter |
-| Caption (titlebar mono, install logs) | 11px | 500 | 1.3 | IBM Plex Mono, uppercase, letter-spacing 0.08em |
+| Label / button | 14px | 600 | 1.4 | Inter |
+| Caption (titlebar mono, install logs) | 12px | 400 | 1.3 | IBM Plex Mono, uppercase, letter-spacing 0.08em |
 | Heading (section, bootstrap title, empty-state H1) | 20px | 600 | 1.2 | Bricolage Grotesque |
 | Display (gallery empty-state hero) | 28px | 600 | 1.15 | Bricolage Grotesque |
 
@@ -78,29 +78,31 @@ Three sizes for body/UI (12, 13, 16) plus one display size (28). Two weights tot
 
 | Surface | Size · Weight · Family |
 |---------|------------------------|
-| Titlebar deck title (center) | 11 · 500 · Plex Mono uppercase tracked |
-| Titlebar buttons ("Create new", back arrow) | 13 · 500 · Inter |
+| Titlebar deck title (center) | 12 · 400 · Plex Mono uppercase tracked |
+| Titlebar buttons ("Create new", back arrow) | 14 · 600 · Inter |
 | Bootstrap screen H1 ("Set up claude-pptx-design") | 20 · 600 · Bricolage |
 | Bootstrap row dep name | 14 · 600 · Inter |
-| Bootstrap row description | 13 · 400 · Inter, color `--muted` |
-| Bootstrap "what is this?" body | 13 · 400 · Inter, color `--ink-soft`, line-height 1.55 |
-| Bootstrap install-log line | 11 · 400 · Plex Mono, color `--muted`, line-height 1.4 |
+| Bootstrap row description | 14 · 400 · Inter, color `--muted` |
+| Bootstrap "what is this?" body | 14 · 400 · Inter, color `--ink-soft`, line-height 1.55 |
+| Bootstrap install-log line | 12 · 400 · Plex Mono, color `--muted`, line-height 1.4 |
 | Gallery empty-state hero ("No presentations yet") | 28 · 600 · Bricolage, color `--ink` |
 | Gallery empty-state body | 14 · 400 · Inter, color `--muted` |
 | Gallery card title | 14 · 600 · Inter, color `--ink`, single-line ellipsis |
 | Gallery card relative timestamp | 12 · 400 · Inter, color `--muted` |
 | Composer textarea | 14 · 400 · Inter, line-height 1.5 |
 | Composer command-preview line (`→ /deck …`) | 12 · 400 · Plex Mono, color `--muted` |
-| Composer speaker-notes toggle label | 13 · 500 · Inter |
+| Composer speaker-notes toggle label | 14 · 600 · Inter |
 | Chat user bubble text | 14 · 400 · Inter, line-height 1.5 |
 | Chat assistant text | 14 · 400 · Inter, line-height 1.5 |
-| Chat tool-call indicator | 12 · 500 · Plex Mono, color `--muted` |
+| Chat tool-call indicator | 12 · 400 · Plex Mono, color `--muted` |
 | Viewer EMPTY state body ("Generating your deck…" / "Spawning agent…") | 14 · 400 · Inter, color `--muted` |
 | Viewer ERROR state path | 12 · 400 · Plex Mono, color `--err` |
-| Button (primary CTA gradient) | 13 · 500 · Inter |
+| Button (primary CTA gradient) | 14 · 600 · Inter |
 
-**Exception:**
-The `.btn-primary` gradient pill in the prototype uses weight 500. Treat 500 as the **single button label weight** project-wide; do not introduce 500 elsewhere in this phase. Body and caption stay at 400; headings stay at 600. This keeps the declared weight set at **400 / 500 / 600** with 500 confined to a single role.
+**Weight discipline:**
+- **400 (regular)** — body, caption, composer textarea, chat text, install logs, viewer empty/error body and path, secondary descriptions.
+- **600 (semibold)** — every label, button, heading, display, and any element that previously called for medium emphasis.
+- No third weight is permitted in Phase 3 surfaces. The prototype's `.btn-primary` weight 500 is overridden to 600 for this contract; if the executor needs a softer button label, they reduce contrast via color (`--ink-soft`), not weight.
 
 ---
 
@@ -366,4 +368,4 @@ Every contract entry above maps to one or more of:
 
 *Phase: 03-end-to-end-path*
 *UI-SPEC drafted: 2026-04-27 by gsd-ui-researcher*
-*No questions asked of user — every contract entry pre-populated from `03-CONTEXT.md` D-51..D-70 + `design/app.html` + `REQUIREMENTS.md` Phase-3 REQ-IDs.*
+*Revised: 2026-04-27 — Typography reduced to 4 sizes (12, 14, 20, 28) and 2 weights (400, 600) per checker feedback. Font-loading rows tightened to load only in-use weights. All non-typography sections unchanged.*
