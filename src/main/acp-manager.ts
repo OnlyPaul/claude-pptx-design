@@ -41,7 +41,11 @@ import {
 import { registerChildProcess } from './child-processes.js';
 import { loadConfig } from './config.js';
 import { stopWatcher } from './file-watcher.js';
-import { CHANNELS, pushToRenderer } from './ipc.js';
+import {
+  CHANNELS,
+  pushToRenderer,
+  type SessionStatusPayload,
+} from './ipc.js';
 import { logLine } from './log-sink.js';
 import {
   MAX_LIVE_SESSIONS,
@@ -110,6 +114,10 @@ const runtimes: Map<string, AcpSessionRuntime> = new Map();
 const crashTimesBySlug: Map<string, number[]> = new Map();
 const terminalFailureSlugs: Set<string> = new Set();
 
+function getMainWebContentsForSlug(slug: string): () => WebContents | null {
+  return runtimes.get(slug)?.getMainWebContents ?? (() => null);
+}
+
 /**
  * Acquire (or warm-reuse) an ACP session for the given slug. Returns
  * `{ ok: true }` on success or `{ ok: false, reason }` if blocked by
@@ -143,7 +151,17 @@ export async function acquireAcpSession(
         clearTimeout(existing.ttlTimer);
         delete existing.ttlTimer;
       }
+      const previousState = existing.activity.state;
       transition(existing.activity, 'IDLE');
+      if (previousState !== existing.activity.state) {
+        const payload: SessionStatusPayload = { slug, state: existing.activity.state };
+        pushToRenderer(CHANNELS.sessionStatus, payload, getMainWebContents);
+        void logLine(
+          'INFO',
+          `[acp:${slug}]`,
+          `session:status emitted state=${existing.activity.state}`,
+        );
+      }
     }
 
     void logLine('INFO', `[acp:${slug}]`, `warm-session reuse from state=${current}`);
@@ -179,7 +197,13 @@ export function releaseAcpSession(slug: string): { ok: boolean } {
   entry.ttlTimer = setTimeout(() => {
     void onTtlExpired(slug);
   }, SESSION_TTL_MS);
+  const previousState = entry.activity.state;
   transition(entry.activity, 'TTL_PENDING');
+  if (previousState !== entry.activity.state) {
+    const payload: SessionStatusPayload = { slug, state: entry.activity.state };
+    pushToRenderer(CHANNELS.sessionStatus, payload, getMainWebContentsForSlug(slug));
+    void logLine('INFO', `[acp:${slug}]`, `session:status emitted state=${entry.activity.state}`);
+  }
   void logLine('INFO', `[acp:${slug}]`, `release - TTL ${SESSION_TTL_MS}ms started`);
   return { ok: true };
 }
@@ -196,7 +220,13 @@ export async function sendPrompt(slug: string, msg: string): Promise<{ ok: boole
     return { ok: false };
   }
 
+  const previousState = entry.activity.state;
   noteChunk(entry.activity);
+  if (previousState !== entry.activity.state) {
+    const payload: SessionStatusPayload = { slug, state: entry.activity.state };
+    pushToRenderer(CHANNELS.sessionStatus, payload, rt.getMainWebContents);
+    void logLine('INFO', `[acp:${slug}]`, `session:status emitted state=${entry.activity.state}`);
+  }
   try {
     await request<{ stopReason: string; usage?: unknown }>(rt, 'session/prompt', {
       sessionId: rt.acpSessionId,
@@ -204,7 +234,17 @@ export async function sendPrompt(slug: string, msg: string): Promise<{ ok: boole
       messageId: `msg-${Date.now()}`,
     })
       .then((res) => {
+        const turnEndPreviousState = entry.activity.state;
         noteTurnEnd(entry.activity);
+        if (turnEndPreviousState !== entry.activity.state) {
+          const payload: SessionStatusPayload = { slug, state: entry.activity.state };
+          pushToRenderer(CHANNELS.sessionStatus, payload, rt.getMainWebContents);
+          void logLine(
+            'INFO',
+            `[acp:${slug}]`,
+            `session:status emitted state=${entry.activity.state}`,
+          );
+        }
         enqueueChunk(rt, true, { slug, kind: 'stream-end', data: res });
         flushQueue(rt, entry, rt.getMainWebContents);
       })
@@ -346,6 +386,11 @@ async function spawnAndInitialize(
     createdAt: Date.now(),
   };
   registerSession(entry);
+  {
+    const payload: SessionStatusPayload = { slug, state: activity.state };
+    pushToRenderer(CHANNELS.sessionStatus, payload, getMainWebContents);
+    void logLine('INFO', `[acp:${slug}]`, `session:status emitted state=${activity.state}`);
+  }
 
   void logLine('INFO', `[acp:${slug}]`, `spawned bin=${binPath} cwd=${REPO_ROOT}`);
   await request(rt, 'initialize', {
@@ -369,7 +414,13 @@ async function spawnAndInitialize(
   });
   rt.acpSessionId = newRes.sessionId;
   entry.acpSessionId = newRes.sessionId;
+  const previousState = activity.state;
   transition(activity, 'IDLE');
+  if (previousState !== activity.state) {
+    const payload: SessionStatusPayload = { slug, state: activity.state };
+    pushToRenderer(CHANNELS.sessionStatus, payload, getMainWebContents);
+    void logLine('INFO', `[acp:${slug}]`, `session:status emitted state=${activity.state}`);
+  }
 
   rt.heartbeatTimer = setInterval(() => {
     if (activity.state === 'STREAMING' && Date.now() - rt.lastNotifAt > HEARTBEAT_WARN_MS) {
@@ -409,15 +460,45 @@ function handleFrame(rt: AcpSessionRuntime, frame: RpcEnvelope): void {
 
       if (kind === 'tool_call') {
         const id = (update as unknown as { toolCallId?: string })?.toolCallId ?? `t-${Date.now()}`;
+        const previousState = entry.activity.state;
         noteToolCallStart(entry.activity, id);
+        if (previousState !== entry.activity.state) {
+          const payload: SessionStatusPayload = { slug: rt.slug, state: entry.activity.state };
+          pushToRenderer(CHANNELS.sessionStatus, payload, rt.getMainWebContents);
+          void logLine(
+            'INFO',
+            `[acp:${rt.slug}]`,
+            `session:status emitted state=${entry.activity.state}`,
+          );
+        }
       } else if (kind === 'tool_call_update') {
         const status = (update as unknown as { status?: string })?.status;
         if (status === 'completed' || status === 'failed' || status === 'cancelled') {
           const id = (update as unknown as { toolCallId?: string })?.toolCallId ?? '';
+          const previousState = entry.activity.state;
           noteToolCallEnd(entry.activity, id);
+          if (previousState !== entry.activity.state) {
+            const payload: SessionStatusPayload = { slug: rt.slug, state: entry.activity.state };
+            pushToRenderer(CHANNELS.sessionStatus, payload, rt.getMainWebContents);
+            void logLine(
+              'INFO',
+              `[acp:${rt.slug}]`,
+              `session:status emitted state=${entry.activity.state}`,
+            );
+          }
         }
       } else {
+        const previousState = entry.activity.state;
         noteChunk(entry.activity);
+        if (previousState !== entry.activity.state) {
+          const payload: SessionStatusPayload = { slug: rt.slug, state: entry.activity.state };
+          pushToRenderer(CHANNELS.sessionStatus, payload, rt.getMainWebContents);
+          void logLine(
+            'INFO',
+            `[acp:${rt.slug}]`,
+            `session:status emitted state=${entry.activity.state}`,
+          );
+        }
       }
 
       enqueueChunk(rt, essential, { slug: rt.slug, kind, data: update });
@@ -497,7 +578,13 @@ function handleExit(
   const entry = getSession(rt.slug);
   const wasGracefulRequest = entry?.activity.wantsShutdown === true;
   if (entry?.activity.state === 'SHUTTING_DOWN') {
+    const previousState = entry.activity.state;
     transition(entry.activity, 'KILLED');
+    if (previousState !== entry.activity.state) {
+      const payload: SessionStatusPayload = { slug: rt.slug, state: entry.activity.state };
+      pushToRenderer(CHANNELS.sessionStatus, payload, rt.getMainWebContents);
+      void logLine('INFO', `[acp:${rt.slug}]`, `session:status emitted state=${entry.activity.state}`);
+    }
   }
 
   const tail = rt.bridge.getStderrTail();
@@ -510,6 +597,11 @@ function handleExit(
   }
 
   if (AUTH_FAIL_PATTERN.test(tail)) {
+    if (entry) {
+      const payload: SessionStatusPayload = { slug: rt.slug, state: 'KILLED' };
+      pushToRenderer(CHANNELS.sessionStatus, payload, getMainWebContents);
+      void logLine('INFO', `[acp:${rt.slug}]`, 'session:status emitted state=KILLED');
+    }
     classifyAndEmitError(rt.slug, getMainWebContents, tail, code, 'auth-not-configured');
     runtimes.delete(rt.slug);
     crashTimesBySlug.delete(rt.slug);
@@ -532,12 +624,22 @@ function handleExit(
   rt.crashTimes = recent;
 
   if (rt.crashTimes.length >= 2) {
+    if (entry) {
+      const payload: SessionStatusPayload = { slug: rt.slug, state: 'KILLED' };
+      pushToRenderer(CHANNELS.sessionStatus, payload, getMainWebContents);
+      void logLine('INFO', `[acp:${rt.slug}]`, 'session:status emitted state=KILLED');
+    }
     classifyAndEmitError(rt.slug, getMainWebContents, tail, code, 'crash-loop');
     runtimes.delete(rt.slug);
     releaseSession(rt.slug);
     return;
   }
 
+  if (entry) {
+    const payload: SessionStatusPayload = { slug: rt.slug, state: 'KILLED' };
+    pushToRenderer(CHANNELS.sessionStatus, payload, getMainWebContents);
+    void logLine('INFO', `[acp:${rt.slug}]`, 'session:status emitted state=KILLED');
+  }
   pushToRenderer(
     CHANNELS.acpCrash,
     { slug: rt.slug, attempt: 1, willRetry: true },
@@ -582,7 +684,13 @@ async function onTtlExpired(slug: string): Promise<void> {
       return;
     }
 
+    const previousState = e.activity.state;
     transition(e.activity, 'SHUTTING_DOWN');
+    if (previousState !== e.activity.state) {
+      const payload: SessionStatusPayload = { slug, state: e.activity.state };
+      pushToRenderer(CHANNELS.sessionStatus, payload, getMainWebContentsForSlug(slug));
+      void logLine('INFO', `[acp:${slug}]`, `session:status emitted state=${e.activity.state}`);
+    }
     const rt = runtimes.get(slug);
     if (!rt) {
       await stopWatcher(slug);
