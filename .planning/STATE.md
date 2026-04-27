@@ -9,7 +9,7 @@ See: `.planning/PROJECT.md` (updated 2026-04-26)
 
 **Core value:** A user can install the app, complete a guided dependency bootstrap, and ship a finished deck (HTML + PPTX) without ever touching a terminal — with no quality regression vs. the current `/deck` CLI workflow.
 
-**Current focus:** Phase 3.5 (design fidelity sweep) inserted between Phase 3 and Phase 4 (2026-04-27) — closes load-bearing visual gaps before Phase 4 layers more features on top. Context drafted at `.planning/phases/03.5-design-fidelity/03.5-CONTEXT.md` (D-71..D-84). Phase 3 build is in the working tree (8/8 plans executed locally; final Plan-08 commit pending). Run `/gsd-plan-phase 3.5` once Phase 3 is committed.
+**Current focus:** Phase 3.5 (design fidelity sweep) planned 2026-04-27 — 3 PLAN.md files in `.planning/phases/03.5-design-fidelity/` covering D-71..D-84 across 2 waves. Wave 1: theme/fonts/Titlebar (03.5-01). Wave 2 (parallel): editorial gallery (03.5-02), composer masthead + chat (03.5-03). All 8 REQ-IDs (BOOT-05, SHELL-02, SHELL-03, GALLERY-01, GALLERY-02, NEW-01, COMPOSER-01, WORKSPACE-01) covered. Ready to execute: `/gsd-execute-phase 3.5`.
 
 ## Milestone — v1
 
@@ -18,7 +18,7 @@ See: `.planning/PROJECT.md` (updated 2026-04-26)
 | 1 — Foundation | ✓ Complete | 4/4 | 100% |
 | 2 — Transport Backbone | ✓ Complete | 9/9 | 100% |
 | 3 — First End-to-End Path | ◆ Executed (uncommitted final slice) | 8/8 | 100% |
-| 3.5 — Design Fidelity Sweep | ◆ Context drafted | 0/3 | 0% |
+| 3.5 — Design Fidelity Sweep | ◆ Ready to execute | 0/3 | 0% |
 | 4 — Streaming + Tweaks + Open + Export | ○ Not started | 0/0 | 0% |
 
 **Overall:** 15/50 requirements verified · ████░░░░░░ 30%
