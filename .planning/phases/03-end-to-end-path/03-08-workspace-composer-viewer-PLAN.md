@@ -14,6 +14,7 @@ files_modified:
   - src/renderer/App.tsx
   - src/main/index.ts
   - src/main/viewer-probe.ts
+  - src/renderer/theme.css
 autonomous: false
 requirements: [WORKSPACE-01, WORKSPACE-03, NEW-01, NEW-02, COMPOSER-01, COMPOSER-02, VIEWER-03, VIEWER-04, SESSION-03]
 tags: [workspace, composer, chat, viewer, splitter, slug-generation, state-machine]

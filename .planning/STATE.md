@@ -9,7 +9,7 @@ See: `.planning/PROJECT.md` (updated 2026-04-26)
 
 **Core value:** A user can install the app, complete a guided dependency bootstrap, and ship a finished deck (HTML + PPTX) without ever touching a terminal — with no quality regression vs. the current `/deck` CLI workflow.
 
-**Current focus:** Phase 3 context captured (2026-04-27) — ready to plan via `/gsd-plan-phase 3`
+**Current focus:** Phase 3 planned (2026-04-27) — 8 plans in 3 waves, all 20 REQ-IDs + 20 D-decisions covered. Ready to execute via `/gsd-execute-phase 3`.
 
 ## Milestone — v1
 
@@ -17,7 +17,7 @@ See: `.planning/PROJECT.md` (updated 2026-04-26)
 |-------|--------|-------|----------|
 | 1 — Foundation | ✓ Complete | 4/4 | 100% |
 | 2 — Transport Backbone | ✓ Complete | 9/9 | 100% |
-| 3 — First End-to-End Path | ○ Not started | 0/0 | 0% |
+| 3 — First End-to-End Path | ◆ Ready to execute | 0/8 | 0% |
 | 4 — Streaming + Tweaks + Open + Export | ○ Not started | 0/0 | 0% |
 
 **Overall:** 15/50 requirements verified · ███░░░░░░░ 30%
@@ -60,7 +60,7 @@ See: `.planning/PROJECT.md` (updated 2026-04-26)
 
 ## Next Step
 
-Phase 3 UI-SPEC approved 2026-04-27 — `03-UI-SPEC.md` validated against all 6 dimensions (typography revised from 6→4 sizes and 3→2 weights on iteration 2). Run `/gsd-plan-phase 3` to plan execution against `03-CONTEXT.md` + `03-UI-SPEC.md`.
+Phase 3 planned 2026-04-27 — 8 plans across 3 waves, all 20 REQ-IDs and all 20 D-decisions (D-51..D-70) covered. Plan checker reported 0 blockers / 3 frontmatter-completeness warnings (resolved). Run `/gsd-execute-phase 3` to execute.
 
 ## Outstanding Defects (recorded, not blocking)
 
@@ -79,3 +79,4 @@ Phase 2 also surfaced and fixed two real defects during UAT: preload `.cjs` exte
 *Phase 2 executed: 2026-04-27 (3 waves + 02-09 harness gap-closure; 5/5 SCs UAT-verified; 2 minor defects recorded)*
 *Phase 3 context: 2026-04-27 (20 decisions; 4 areas discussed)*
 *Phase 3 UI-SPEC: 2026-04-27 (6/6 dimensions approved on iteration 2; typography reduced to 4 sizes / 2 weights)*
+*Phase 3 planned: 2026-04-27 (8 plans, 3 waves; checker iteration 1: 0 blockers / 3 frontmatter warnings — resolved inline)*

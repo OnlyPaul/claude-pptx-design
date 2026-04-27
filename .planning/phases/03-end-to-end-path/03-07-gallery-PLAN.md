@@ -14,6 +14,7 @@ files_modified:
   - src/renderer/components/gallery/CoverFallback.tsx
   - src/renderer/store/gallery-store.ts
   - src/renderer/App.tsx
+  - src/renderer/theme.css
 autonomous: true
 requirements: [GALLERY-01, GALLERY-02, SESSION-04]
 tags: [gallery, decks, thumbnails, warm-badge, empty-state]

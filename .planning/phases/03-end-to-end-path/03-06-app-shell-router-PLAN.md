@@ -9,6 +9,7 @@ files_modified:
   - src/renderer/store/session-status-store.ts
   - src/renderer/App.tsx
   - src/main/index.ts
+  - src/main/bootstrap/help-loader.ts
   - forge.config.ts
 autonomous: false
 requirements: [BOOT-01, BOOT-04, BOOT-05]
