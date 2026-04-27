@@ -13,8 +13,64 @@
 //   - push events (webContents.send) are emitted from acp-manager (Plan 04),
 //     http-server (Plan 05), and file-watcher (Plan 06).
 // This plan only declares the names + the registerIpc() shell.
+// Phase 3 (Plan 03) extends with bootstrap:*, viewer:probe, session:status,
+// and app:*-workspace-split.
 
 import { ipcMain, type WebContents } from 'electron';
+
+export type DepName =
+  | 'node'
+  | 'pnpm'
+  | 'python3'
+  | 'uv'
+  | 'playwrightChromium'
+  | 'libreoffice';
+
+export interface BootstrapDepRow {
+  name: DepName;
+  required: boolean;
+  status: 'ok' | 'missing' | 'regressed';
+  pathOrFlag: string | boolean | null;
+}
+
+export interface BootstrapStatusPayload {
+  ok: boolean;
+  missingRequired: DepName[];
+  regressedOptional: DepName[];
+  deps: BootstrapDepRow[];
+}
+
+export type SessionState =
+  | 'SPAWNING'
+  | 'IDLE'
+  | 'STREAMING'
+  | 'TOOL_PENDING'
+  | 'TTL_PENDING'
+  | 'SHUTTING_DOWN'
+  | 'KILLED';
+
+export interface SessionStatusPayload {
+  slug: string;
+  state: SessionState;
+}
+
+export interface BootstrapInstallLinePayload {
+  dep: DepName;
+  line: string;
+  stream: 'stdout' | 'stderr';
+}
+
+export interface BootstrapInstallDonePayload {
+  dep: DepName;
+  ok: boolean;
+  exitCode: number;
+}
+
+export interface ViewerProbeResult {
+  ok: boolean;
+  status: number;
+  path: string;
+}
 
 /** All channel names. NEVER reference these as string literals from main. */
 export const CHANNELS = {
@@ -30,6 +86,19 @@ export const CHANNELS = {
   acpCrash: 'acp:crash',
   viewerReload: 'viewer:reload',
   serverReady: 'server:ready',
+  // Phase 3 - request/response
+  bootstrapProbe: 'bootstrap:probe',
+  bootstrapInstall: 'bootstrap:install',
+  bootstrapCancelInstall: 'bootstrap:cancel-install',
+  bootstrapGetHelp: 'bootstrap:get-help',
+  viewerProbe: 'viewer:probe',
+  appGetWorkspaceSplit: 'app:get-workspace-split',
+  appSetWorkspaceSplit: 'app:set-workspace-split',
+  // Phase 3 - push
+  bootstrapStatus: 'bootstrap:status',
+  bootstrapInstallLine: 'bootstrap:install-line',
+  bootstrapInstallDone: 'bootstrap:install-done',
+  sessionStatus: 'session:status',
 } as const;
 
 export type ChannelName = (typeof CHANNELS)[keyof typeof CHANNELS];
@@ -48,6 +117,13 @@ export interface IpcDeps {
   sessionAcquire?: (slug: string) => Promise<{ ok: boolean }>;
   sessionRelease?: (slug: string) => Promise<{ ok: boolean }>;
   sessionKillDebug?: (slug: string) => Promise<{ ok: boolean }>;
+  bootstrapProbe?: () => Promise<BootstrapStatusPayload>;
+  bootstrapInstall?: (dep: DepName) => Promise<{ ok: boolean }>;
+  bootstrapCancelInstall?: (dep: DepName) => Promise<{ ok: boolean }>;
+  bootstrapGetHelp?: (dep: DepName) => Promise<string>;
+  viewerProbe?: (slug: string) => Promise<ViewerProbeResult>;
+  appGetWorkspaceSplit?: () => Promise<number>;
+  appSetWorkspaceSplit?: (ratio: number) => Promise<{ ok: boolean }>;
 }
 
 /**
@@ -77,6 +153,34 @@ export function registerIpc(deps: IpcDeps): void {
   });
   ipcMain.handle(CHANNELS.sessionKillDebug, async (_e, slug: string) => {
     if (deps.sessionKillDebug) return deps.sessionKillDebug(slug);
+    return { ok: false };
+  });
+  ipcMain.handle(CHANNELS.bootstrapProbe, async () => {
+    if (deps.bootstrapProbe) return deps.bootstrapProbe();
+    return { ok: false, missingRequired: [], regressedOptional: [], deps: [] } satisfies BootstrapStatusPayload;
+  });
+  ipcMain.handle(CHANNELS.bootstrapInstall, async (_e, dep: DepName) => {
+    if (deps.bootstrapInstall) return deps.bootstrapInstall(dep);
+    return { ok: false };
+  });
+  ipcMain.handle(CHANNELS.bootstrapCancelInstall, async (_e, dep: DepName) => {
+    if (deps.bootstrapCancelInstall) return deps.bootstrapCancelInstall(dep);
+    return { ok: false };
+  });
+  ipcMain.handle(CHANNELS.bootstrapGetHelp, async (_e, dep: DepName) => {
+    if (deps.bootstrapGetHelp) return deps.bootstrapGetHelp(dep);
+    return '';
+  });
+  ipcMain.handle(CHANNELS.viewerProbe, async (_e, slug: string) => {
+    if (deps.viewerProbe) return deps.viewerProbe(slug);
+    return { ok: false, status: 0, path: '' } satisfies ViewerProbeResult;
+  });
+  ipcMain.handle(CHANNELS.appGetWorkspaceSplit, async () => {
+    if (deps.appGetWorkspaceSplit) return deps.appGetWorkspaceSplit();
+    return 0.38;
+  });
+  ipcMain.handle(CHANNELS.appSetWorkspaceSplit, async (_e, ratio: number) => {
+    if (deps.appSetWorkspaceSplit) return deps.appSetWorkspaceSplit(ratio);
     return { ok: false };
   });
 }
