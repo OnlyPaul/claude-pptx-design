@@ -23,7 +23,7 @@ decisions:
   - Emitted session status directly at state transition callsites in acp-manager to satisfy both the runtime contract and the plan's grep-based verification.
 metrics:
   completed_date: 2026-04-27
-  duration: pending
+  duration: session-local
 ---
 
 # Phase 3 Plan 03: IPC Channels Summary
@@ -35,6 +35,12 @@ Typed Phase 3 IPC coverage for bootstrap, viewer probe, workspace split, and ses
 - Extended `src/main/ipc.ts` with all Phase 3 channel names, payload types, optional handler deps, and safe fall-through registrations.
 - Extended `src/preload/index.ts` with typed invoke helpers and unsubscribe-returning push subscribers for all new Phase 3 channels.
 - Added `session:status` push emissions and paired log-sink writes throughout the ACP lifecycle in `src/main/acp-manager.ts`, without touching `src/main/activity-state.ts`.
+
+## Commits
+
+- `eb9ae2a` `feat(03-03): extend ipc channel registry`
+- `c72449f` `feat(03-03): extend preload phase 3 ipc surface`
+- `2c97f1a` `feat(03-03): emit session status updates for acp lifecycle`
 
 ## Verification
 
@@ -77,4 +83,8 @@ None.
 
 ## Self-Check
 
-Pending until task commits are recorded.
+PASSED
+
+- Summary file exists at `.planning/phases/03-end-to-end-path/03-03-ipc-channels-SUMMARY.md`.
+- Commits `eb9ae2a`, `c72449f`, and `2c97f1a` exist in `git log --oneline --all`.
+- `src/main/activity-state.ts` remains unchanged in git diff output.
