@@ -60,7 +60,7 @@ See: `.planning/PROJECT.md` (updated 2026-04-26)
 
 ## Next Step
 
-Phase 3 context captured 2026-04-27 — 20 decisions (D-51..D-70) across bootstrap installer, visual chrome (SHELL-02/03), gallery thumbnails + warm badge, and workspace shell + minimal Phase-3 chat. Run `/gsd-plan-phase 3` to plan execution against `03-CONTEXT.md`.
+Phase 3 UI-SPEC approved 2026-04-27 — `03-UI-SPEC.md` validated against all 6 dimensions (typography revised from 6→4 sizes and 3→2 weights on iteration 2). Run `/gsd-plan-phase 3` to plan execution against `03-CONTEXT.md` + `03-UI-SPEC.md`.
 
 ## Outstanding Defects (recorded, not blocking)
 
@@ -78,3 +78,4 @@ Phase 2 also surfaced and fixed two real defects during UAT: preload `.cjs` exte
 *Phase 2 planned: 2026-04-27 (8 plans, verification passed iteration 2/3)*
 *Phase 2 executed: 2026-04-27 (3 waves + 02-09 harness gap-closure; 5/5 SCs UAT-verified; 2 minor defects recorded)*
 *Phase 3 context: 2026-04-27 (20 decisions; 4 areas discussed)*
+*Phase 3 UI-SPEC: 2026-04-27 (6/6 dimensions approved on iteration 2; typography reduced to 4 sizes / 2 weights)*
