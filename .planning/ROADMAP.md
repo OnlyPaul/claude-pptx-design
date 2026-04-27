@@ -164,6 +164,34 @@
 4. Deleting the system's `python3` then relaunching → returns user to blocking bootstrap with a typed error pointing at the missing dep
 5. Visual chrome matches `design/app.html` direction (titlebar, glass, accent, aurora desktop)
 
+**Plans:** 8 plans
+
+**Execution plans:**
+
+**Wave 1 (parallelizable — disjoint files)**
+- `03-01` — extend theme.css with aurora + glass tokens; BrowserWindow titleBar; chrome titlebar primitives; PHASE-2-STUB removal (SHELL-02, SHELL-03)
+- `03-02` — paths.ts probes for libreoffice + playwrightChromium; config.ts schema v2 with migration adding ui.workspaceSplit (BOOT-05)
+- `03-03` — IPC channel registry extension (bootstrap:*, viewer:probe, session:status, app:*-workspace-split); preload typed surface; session:status emit on every state transition (SESSION-03, SESSION-04)
+
+**Wave 2 *(blocked on Wave 1 completion)***
+- `03-04` — main bootstrap installer (install.ts, detect-pm.ts, install-hints.ts, help-loader.ts, probe-status.ts) + 6 hand-authored help.md files (BOOT-02, BOOT-03, BOOT-08) *(depends on 03-02, 03-03)*
+- `03-05` — bootstrap UI (BootstrapView, BootstrapRow, InstallLogPane, HelpText) + bootstrap-store; markdown-it dep added (BOOT-01, BOOT-04, BOOT-05, BOOT-08) *(depends on 03-01, 03-03, 03-04)*
+- `03-06` — app-shell + session-status Zustand stores; App.tsx view switcher; main IpcDeps wiring for Plan-04 modules; bootstrap:status push at did-finish-load; Forge bundling of help/ (BOOT-01, BOOT-04, BOOT-05) *(depends on 03-01..03-05)*
+
+**Wave 3 *(blocked on Wave 2 completion)***
+- `03-07` — gallery surface: gallery:list IPC; GalleryView, DeckCard (warm dot via session-status-store), EmptyState, CoverFallback SVG; gallery-store (GALLERY-01, GALLERY-02, SESSION-04) *(depends on 03-01, 03-03, 03-06)*
+- `03-08` — workspace shell: WorkspaceView with persisted Splitter, Composer (NEW-01..02 + COMPOSER-01..02 + D-68 slug generation), minimal Chat per D-64, Viewer state machine (EMPTY → MOUNTED → ERROR) with viewer:probe + onload watchdog + SESSION-03 cold-start indicator (WORKSPACE-01, WORKSPACE-03, NEW-01, NEW-02, COMPOSER-01, COMPOSER-02, VIEWER-03, VIEWER-04, SESSION-03) *(depends on 03-01, 03-03, 03-06, 03-07)*
+
+**Cross-cutting constraints:**
+- Aurora gradient + glass tokens lifted verbatim from `design/app.html` into `src/renderer/theme.css` (D-56, D-57).
+- BrowserWindow uses `titleBarStyle: hiddenInset` + `trafficLightPosition` on macOS, `titleBarOverlay` on Windows (D-55, D-58).
+- Phase-3 chat is intentionally below `design/components/chat.jsx` fidelity — CHAT-01..04 are Phase 4 (D-64 documented scope deviation).
+- `assets/viewer.html` and `assets/deck-stage.js` remain off-limits (Phase 2 D-46); viewer error UI is React-side.
+- Every shell command in plans uses the `rtk` token-optimized prefix per `CLAUDE.md`.
+- Bootstrap installer children registered via `registerChildProcess` (Phase 1) so kill-on-quit works (D-51).
+- Markdown help-text rendering uses `markdown-it` with `html: false` (D-54 sanitization).
+- IPC `session:kill-debug` remains gated behind `process.env.NODE_ENV !== 'production'` (D-70).
+
 **Plan-phase research:** none — established Electron bootstrap-UI patterns; doctor logic already exists in `scripts/doctor.sh`.
 
 **Pitfalls addressed:** ACP auth surfacing (Pitfall #4 — first launch is when this hits hardest); user-visible error UX baseline.
