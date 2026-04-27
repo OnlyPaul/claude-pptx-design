@@ -228,7 +228,14 @@
 3. `pnpm package` produces a build that boots without a network connection (no Google Fonts request) — verified by inspecting devtools network panel on cold launch with airplane mode.
 4. `theme.css` contains `.display` and `.eyebrow` utility classes; deck-row titles render with Bricolage Grotesque + variation-settings; `Your decks.` masthead renders at ~84px display weight.
 
-**Execution plans (suggested):**
+**Plans:** 3 plans
+
+Plans:
+- [ ] 03.5-01-PLAN.md — theme.css tokens + @font-face declarations + .display/.eyebrow utilities + aurora comment-out + Google Fonts removal
+- [ ] 03.5-02-PLAN.md — editorial gallery: GalleryView rewrite + Masthead + FilterRail + VerifierBanner + DeckRow + gallery-store filters + regression-detected IPC
+- [ ] 03.5-03-PLAN.md — composer masthead + chat light-glass surface + mono tool markers
+
+**Execution plans:**
 
 **Wave 1**
 - `03.5-01` — theme.css refactor: drop aurora-as-app-body; add `--rule` / `--rule-strong`; add `.display` / `.eyebrow` utilities; bundle four local variable fonts; update `body` background to `--paper`; recalibrate `--glass*` for light-window context (D-71, D-72, D-80..D-84)
