@@ -41,11 +41,29 @@ function getMainWebContents(): WebContents | null {
 }
 
 function createMainWindow(): BrowserWindow {
+  const isMac = process.platform === 'darwin';
+  const isWin = process.platform === 'win32';
   const win = new BrowserWindow({
     width: WINDOW_WIDTH,
     height: WINDOW_HEIGHT,
-    backgroundColor: '#0b0d18',
+    backgroundColor: '#0a0d18',
     show: false,
+    ...(isMac
+      ? {
+          titleBarStyle: 'hiddenInset' as const,
+          trafficLightPosition: { x: 14, y: 14 },
+        }
+      : {}),
+    ...(isWin
+      ? {
+          titleBarStyle: 'hidden' as const,
+          titleBarOverlay: {
+            color: '#0a0d18',
+            symbolColor: '#f5f6f9',
+            height: 44,
+          },
+        }
+      : {}),
     webPreferences: {
       preload: path.join(moduleDirname, 'preload.js'),
       nodeIntegration: false,
