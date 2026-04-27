@@ -225,6 +225,34 @@ function SessionTestSection(): ReactElement {
     const r = await window.electronAPI.sessionKillDebug(slug);
     appendSys(slug, `sessionKillDebug ok=${r.ok}`);
   };
+  // Plan 02-09 — SC#2 crash-loop deterministic harness.
+  // Two kills 1500 ms apart sit well inside the 30 s crash-loop window
+  // documented in 02-04-SUMMARY.md / acp-manager. Both calls logged so
+  // the operator can correlate the resulting acp:error code='crash-loop'.
+  const onCrashLoop = async (): Promise<void> => {
+    const r1 = await window.electronAPI.sessionKillDebug(slug);
+    appendSys(slug, `crash-loop kill 1/2 ok=${r1.ok}`);
+    setTimeout(() => {
+      void (async () => {
+        const r2 = await window.electronAPI.sessionKillDebug(slug);
+        appendSys(slug, `crash-loop kill 2/2 ok=${r2.ok} (within 30s window)`);
+      })();
+    }, 1500);
+  };
+  // Plan 02-09 — SC#5 mid-tool-call release harness.
+  // Arms a one-shot acp:chunk listener; the moment a tool_call chunk
+  // arrives for the current slug, it unsubscribes and fires sessionRelease
+  // — guaranteeing the release lands while a tool is in flight.
+  const onArmReleaseOnToolCall = (): void => {
+    appendSys(slug, 'armed: release-on-next-tool_call');
+    const off = window.electronAPI.onAcpChunk((p) => {
+      if (p.slug !== slug || p.kind !== 'tool_call') return;
+      off();
+      void window.electronAPI.sessionRelease(slug).then((r) => {
+        appendSys(slug, `fired on tool_call → sessionRelease ok=${r.ok}`);
+      });
+    });
+  };
 
   return (
     <section className="rounded-md border border-white/10 p-4">
@@ -242,14 +270,32 @@ function SessionTestSection(): ReactElement {
           Release session
         </button>
         {isDev ? (
-          <button
-            type="button"
-            className="rounded bg-orange-700/50 px-3 py-1 text-sm"
-            onClick={() => void onForceKill()}
-            title="dev-only force kill (D-47) — production builds hide this"
-          >
-            Force kill (debug)
-          </button>
+          <>
+            <button
+              type="button"
+              className="rounded bg-orange-700/50 px-3 py-1 text-sm"
+              onClick={() => void onForceKill()}
+              title="dev-only force kill (D-47) — production builds hide this"
+            >
+              Force kill (debug)
+            </button>
+            <button
+              type="button"
+              className="rounded bg-orange-700/50 px-3 py-1 text-sm"
+              onClick={() => void onCrashLoop()}
+              title="SC#2 harness — fires two kills 1.5s apart to trip crash-loop branch"
+            >
+              Force crash-loop (2 kills &lt;30s)
+            </button>
+            <button
+              type="button"
+              className="rounded bg-orange-700/50 px-3 py-1 text-sm"
+              onClick={onArmReleaseOnToolCall}
+              title="SC#5 harness — arms a one-shot release on the next tool_call chunk"
+            >
+              Release on next tool_call
+            </button>
+          </>
         ) : null}
       </div>
     </section>
