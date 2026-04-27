@@ -1,6 +1,7 @@
 /// <reference path="../forge-env.d.ts" />
 
 import path from 'node:path';
+import { promises as fsp } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { app, BrowserWindow, type WebContents } from 'electron';
 import {
@@ -26,6 +27,7 @@ import {
   pushToRenderer,
   registerIpc,
   type BootstrapStatusPayload,
+  type DeckMeta,
   type DepName,
 } from './ipc.js';
 import { initLogSink, logLine } from './log-sink.js';
@@ -57,6 +59,47 @@ function snapshotBootstrapStatus(): BootstrapStatusPayload {
   const status = computeBootstrapStatus(config, lastBootstrapStatus);
   lastBootstrapStatus = status;
   return status;
+}
+
+async function listDecks(repoRoot: string): Promise<DeckMeta[]> {
+  const outputRoot = path.join(repoRoot, 'output');
+  let entries: Awaited<ReturnType<typeof fsp.readdir>>;
+  try {
+    entries = await fsp.readdir(outputRoot, { withFileTypes: true });
+  } catch (err) {
+    void logLine('INFO', '[gallery]', `output/ not readable: ${String(err)}`);
+    return [];
+  }
+
+  const decks: DeckMeta[] = [];
+  for (const entry of entries) {
+    if (!entry.isDirectory()) continue;
+    const slug = entry.name;
+    if (slug.startsWith('.') || slug.includes('/') || slug.includes('\\')) continue;
+
+    const presentationPath = path.join(outputRoot, slug, 'presentation.html');
+    try {
+      const stat = await fsp.stat(presentationPath);
+      if (!stat.isFile()) continue;
+
+      let hasThumb = false;
+      try {
+        const thumbStat = await fsp.stat(
+          path.join(outputRoot, slug, 'screenshots', 'slide-01.png'),
+        );
+        hasThumb = thumbStat.isFile();
+      } catch {
+        // Missing thumbnails are expected while generation is in progress.
+      }
+
+      decks.push({ slug, mtime: stat.mtimeMs, hasThumb });
+    } catch {
+      // Skip directories that are not complete decks.
+    }
+  }
+
+  decks.sort((a, b) => b.mtime - a.mtime);
+  return decks;
 }
 
 function createMainWindow(): BrowserWindow {
@@ -224,6 +267,7 @@ if (!ownsLock) {
       },
       bootstrapCancelInstall: async (dep: DepName) => cancelInstall(dep),
       bootstrapGetHelp: async (dep: DepName) => getHelpText(dep),
+      galleryList: async () => listDecks(repoRoot),
       appGetWorkspaceSplit: async () => {
         const config = loadConfigV2(app.getPath('userData'));
         return config?.ui.workspaceSplit ?? 0.38;

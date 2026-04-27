@@ -3,6 +3,7 @@ import type {
   BootstrapInstallDonePayload,
   BootstrapInstallLinePayload,
   BootstrapStatusPayload,
+  DeckMeta,
   DepName,
   SessionStatusPayload,
   ViewerProbeResult,
@@ -94,6 +95,7 @@ const electronAPI = Object.freeze({
     ipcRenderer.invoke('bootstrap:get-help', dep) as Promise<string>,
   viewerProbe: (slug: string) =>
     ipcRenderer.invoke('viewer:probe', slug) as Promise<ViewerProbeResult>,
+  galleryList: () => ipcRenderer.invoke('gallery:list') as Promise<DeckMeta[]>,
   appGetWorkspaceSplit: () =>
     ipcRenderer.invoke('app:get-workspace-split') as Promise<number>,
   appSetWorkspaceSplit: (ratio: number) =>

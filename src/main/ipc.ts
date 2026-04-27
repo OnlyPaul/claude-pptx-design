@@ -72,6 +72,12 @@ export interface ViewerProbeResult {
   path: string;
 }
 
+export interface DeckMeta {
+  slug: string;
+  mtime: number;
+  hasThumb: boolean;
+}
+
 /** All channel names. NEVER reference these as string literals from main. */
 export const CHANNELS = {
   // Request/response - ipcRenderer.invoke
@@ -92,6 +98,7 @@ export const CHANNELS = {
   bootstrapCancelInstall: 'bootstrap:cancel-install',
   bootstrapGetHelp: 'bootstrap:get-help',
   viewerProbe: 'viewer:probe',
+  galleryList: 'gallery:list',
   appGetWorkspaceSplit: 'app:get-workspace-split',
   appSetWorkspaceSplit: 'app:set-workspace-split',
   // Phase 3 - push
@@ -122,6 +129,7 @@ export interface IpcDeps {
   bootstrapCancelInstall?: (dep: DepName) => Promise<{ ok: boolean }>;
   bootstrapGetHelp?: (dep: DepName) => Promise<string>;
   viewerProbe?: (slug: string) => Promise<ViewerProbeResult>;
+  galleryList?: () => Promise<DeckMeta[]>;
   appGetWorkspaceSplit?: () => Promise<number>;
   appSetWorkspaceSplit?: (ratio: number) => Promise<{ ok: boolean }>;
 }
@@ -174,6 +182,10 @@ export function registerIpc(deps: IpcDeps): void {
   ipcMain.handle(CHANNELS.viewerProbe, async (_e, slug: string) => {
     if (deps.viewerProbe) return deps.viewerProbe(slug);
     return { ok: false, status: 0, path: '' } satisfies ViewerProbeResult;
+  });
+  ipcMain.handle(CHANNELS.galleryList, async () => {
+    if (deps.galleryList) return deps.galleryList();
+    return [];
   });
   ipcMain.handle(CHANNELS.appGetWorkspaceSplit, async () => {
     if (deps.appGetWorkspaceSplit) return deps.appGetWorkspaceSplit();
