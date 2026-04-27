@@ -9,7 +9,7 @@ See: `.planning/PROJECT.md` (updated 2026-04-26)
 
 **Core value:** A user can install the app, complete a guided dependency bootstrap, and ship a finished deck (HTML + PPTX) without ever touching a terminal — with no quality regression vs. the current `/deck` CLI workflow.
 
-**Current focus:** Phase 3 executing (2026-04-27) — Wave 1 complete (3/8 plans). Wave 2 is next; repo-wide `pnpm build` is still unavailable because `package.json` has no `build` script.
+**Current focus:** Phase 3.5 (design fidelity sweep) inserted between Phase 3 and Phase 4 (2026-04-27) — closes load-bearing visual gaps before Phase 4 layers more features on top. Context drafted at `.planning/phases/03.5-design-fidelity/03.5-CONTEXT.md` (D-71..D-84). Phase 3 build is in the working tree (8/8 plans executed locally; final Plan-08 commit pending). Run `/gsd-plan-phase 3.5` once Phase 3 is committed.
 
 ## Milestone — v1
 
@@ -17,7 +17,8 @@ See: `.planning/PROJECT.md` (updated 2026-04-26)
 |-------|--------|-------|----------|
 | 1 — Foundation | ✓ Complete | 4/4 | 100% |
 | 2 — Transport Backbone | ✓ Complete | 9/9 | 100% |
-| 3 — First End-to-End Path | ◆ Executing | 3/8 | 38% |
+| 3 — First End-to-End Path | ◆ Executed (uncommitted final slice) | 8/8 | 100% |
+| 3.5 — Design Fidelity Sweep | ◆ Context drafted | 0/3 | 0% |
 | 4 — Streaming + Tweaks + Open + Export | ○ Not started | 0/0 | 0% |
 
 **Overall:** 15/50 requirements verified · ████░░░░░░ 30%
@@ -60,12 +61,14 @@ See: `.planning/PROJECT.md` (updated 2026-04-26)
 
 ## Next Step
 
-Continue Phase 3 execution with Wave 2:
-- `03-04` bootstrap installer
-- `03-05` bootstrap UI
-- `03-06` app shell router
+1. Finalize Phase 3 by committing the already-verified Plan 08 workspace files once git staging is available again.
+2. Review `.planning/phases/03.5-design-fidelity/03.5-CONTEXT.md` and push back on any of the 14 amendments (D-71..D-84) before planning.
+3. Run `/gsd-plan-phase 3.5` to generate the 3 plan files.
 
-Wave 1 completed on 2026-04-27 with Plans `03-01`, `03-02`, and `03-03`. Cross-cutting note: plan verification that requires `pnpm build` remains blocked because the repository does not currently define a `build` script.
+Wave 1 completed on 2026-04-27 with Plans `03-01`, `03-02`, and `03-03`.
+Wave 2 completed on 2026-04-27 with Plans `03-04`, `03-05`, and `03-06`.
+Wave 3 completed in the working tree on 2026-04-27 with Plans `03-07` and `03-08`.
+Verification note: production packaging was validated with `pnpm package`, which is the real Forge/Vite build path in this repository.
 
 ## Outstanding Defects (recorded, not blocking)
 
@@ -86,3 +89,6 @@ Phase 2 also surfaced and fixed two real defects during UAT: preload `.cjs` exte
 *Phase 3 UI-SPEC: 2026-04-27 (6/6 dimensions approved on iteration 2; typography reduced to 4 sizes / 2 weights)*
 *Phase 3 planned: 2026-04-27 (8 plans, 3 waves; checker iteration 1: 0 blockers / 3 frontmatter warnings — resolved inline)*
 *Phase 3 execution: 2026-04-27 (Wave 1 complete: 03-01 theme chrome, 03-02 paths config, 03-03 IPC channels; 3/8 plans done)*
+*Phase 3 execution: 2026-04-27 (Wave 2 complete: 03-04 bootstrap installer, 03-05 bootstrap UI, 03-06 app shell router; 6/8 plans done)*
+*Phase 3 execution: 2026-04-27 (Wave 3 complete in working tree: 03-07 gallery, 03-08 workspace/composer/viewer; local lint/typecheck/package passed; final git commit pending usage-limit reset)*
+*Phase 3.5 inserted: 2026-04-27 (design-fidelity sweep — 14 amendments D-71..D-84 drafted in 03.5-CONTEXT.md; targets paper interior, editorial gallery, composer masthead, light-glass chat, display-font utilities, local font bundling)*

@@ -2,7 +2,7 @@
 
 **Milestone:** v1 — desktop GUI for the deck workflow
 **Created:** 2026-04-26
-**Granularity:** coarse (4 phases)
+**Granularity:** coarse (4 phases + 3.5 fidelity sweep)
 **Total v1 requirements:** 50, all mapped
 
 ---
@@ -14,6 +14,7 @@
 | 1 | Foundation | Make the repo uv-managed and scaffold the Electron app shell | 3 | 4 |
 | 2 | Transport Backbone | Wire ACP, the localhost file server, the file watcher, and session lifecycle behind a stub renderer — surface protocol surprises before UI blocks on them | 12 | 5 |
 | 3 | First End-to-End Path | Blocking bootstrap, gallery, new-deck composer, viewer shell — a user can create a deck through the GUI | 19 | 5 |
+| 3.5 | Design Fidelity Sweep | Close load-bearing visual gaps between Phase-3 build and `design/` prototype: paper interior, editorial gallery, composer masthead, chip restoration, light-glass chat surface, display-font utilities | 0 (refines existing) | 4 |
 | 4 | Streaming + Iteration + Tweaks + Open + Export | Complete the v1 feature set: streaming chat, Tweaks persistence, open-existing flow, export affordance, keyboard | 16 | 6 |
 
 ---
@@ -200,6 +201,61 @@
 
 ---
 
+## Phase 3.5: Design Fidelity Sweep — paper interior + editorial gallery + composer masthead
+
+**Goal:** Close the load-bearing visual gap between the Phase-3 build and the `design/` prototype before Phase 4 layers more features on top of a divergent shell. End state: opening the app on a fresh-install machine should read as the same product that `design/app.html` shows — paper-interior window, editorial deck list with masthead and chips, primary `+ New presentation` CTA in content, light-glass chat surface, display-font typography with proper optical sizing.
+
+**Why now (and not "polish in Phase 4"):** Phase 4 work (streaming chat polish, Tweaks panel, open-existing transcript, export affordance, keyboard) builds NEW components on TOP of Phase-3 surfaces. If those surfaces are visually divergent from the design now, every Phase-4 component inherits the divergence and the visual debt compounds. Spending one focused phase to align surfaces before Phase 4 is cheaper than retrofitting them once Tweaks and Export are wired into them.
+
+**Trigger:** Side-by-side review of build screenshots vs `design/app.html` + `design/components/*.jsx` (2026-04-27) revealed that locked Phase-3 decisions diverged substantially from the prototype — aurora-as-app-body instead of paper interior; chips deferred to v2; primary CTA collapsed into the titlebar; editorial gallery layout reduced to a 2-card tile grid; composer masthead missing; display-font variation-settings never wired up.
+
+**Requirements (0 new):** This phase refines surfaces that already cover BOOT-05, SHELL-02, SHELL-03, GALLERY-01, GALLERY-02, NEW-01, COMPOSER-01, WORKSPACE-01. No new REQ-IDs are introduced.
+
+**Decisions:** D-71..D-84 in `phases/03.5-design-fidelity/03.5-CONTEXT.md`. Headline amendments:
+- **D-71** drops aurora from the app body; interior is `--paper` (#f5f6f9) everywhere — amends D-55/56/57.
+- **D-73** replaces the 2-card grid with the design's editorial layout (masthead + filter rail + vertical row entries) — amends D-59/60.
+- **D-74** moves the primary `+ New presentation` CTA from titlebar-only into the content as a large accent pill beside the masthead — amends D-62.
+- **D-75** adds the verifier-status banner that closes the BOOT-05 silent re-probe UI gap.
+- **D-76** un-defers `{N} SLIDES` / `NOTES` / `{design-system}` chips on deck rows — amends D-60's "no chips in v1" stance.
+- **D-77** adds a first-message composer masthead (eyebrow + display headline + subtitle) for the new-deck flow — refines NEW-01 / D-64.
+- **D-78** keeps `--paper` on chat (D-57 contrast rationale stands) but layers the design's light-glass gradient overlay on top so it stops looking like raw stock white.
+- **D-80/81** add `.display` and `.eyebrow` utility classes — including the `font-variation-settings: 'opsz' 96, 'SOFT' 50` line that gives Bricolage Grotesque its distinctive optical sizing (this was missing entirely).
+- **D-82** bundles the four design fonts locally under `src/renderer/fonts/` (Bricolage Grotesque, Fraunces, Inter, IBM Plex Mono) — drops Google Fonts dependency for offline-first + no-FOUT.
+
+**Success criteria:**
+1. Side-by-side: gallery screenshot vs `design/components/gallery.jsx` rendered output read as the same product — masthead present, filter rail present, deck rows with chips, verifier banner when applicable, paper background. No remaining "this looks like a different app" feedback.
+2. The first-message composer (NEW-01) renders the eyebrow + `What do you want to present?` display headline + subtitle masthead above the form; placeholder copy moves out of the textarea into the headline.
+3. `pnpm package` produces a build that boots without a network connection (no Google Fonts request) — verified by inspecting devtools network panel on cold launch with airplane mode.
+4. `theme.css` contains `.display` and `.eyebrow` utility classes; deck-row titles render with Bricolage Grotesque + variation-settings; `Your decks.` masthead renders at ~84px display weight.
+
+**Execution plans (suggested):**
+
+**Wave 1**
+- `03.5-01` — theme.css refactor: drop aurora-as-app-body; add `--rule` / `--rule-strong`; add `.display` / `.eyebrow` utilities; bundle four local variable fonts; update `body` background to `--paper`; recalibrate `--glass*` for light-window context (D-71, D-72, D-80..D-84)
+
+**Wave 2 *(blocked on Wave 1 completion)***
+- `03.5-02` — editorial gallery + verifier banner: GalleryView rewrite, Masthead, FilterRail, VerifierBanner, DeckRow components; gallery-store extended with `filter` + `searchQuery`; main-process `bootstrap:regression-detected` push event (D-73, D-74, D-75, D-76)
+- `03.5-03` — composer masthead + chat surface refinement: ComposerMasthead, Composer fresh-mode prop, Chat.tsx light-glass gradient, mono tool-call markers (D-77, D-78, D-79)
+
+**Cross-cutting constraints:**
+- All four fonts (Bricolage Grotesque, Fraunces, Inter, IBM Plex Mono) bundled as variable woff2 under `src/renderer/fonts/` and declared via `@font-face` in `theme.css`. The Google Fonts `<link>` is removed from `index.html`.
+- Display-font usage MUST include `font-variation-settings: 'opsz' 96, 'SOFT' 50` — without it, Bricolage looks like generic Inter at large sizes.
+- `--paper` (#f5f6f9) is the app interior background; aurora is dropped (D-71). The aurora gradient stack stays in `theme.css` as a commented-out block flagged `Phase-3 superseded by D-71` rather than deleted, so it's recoverable if a future phase wants it back.
+- `assets/viewer.html` and `assets/deck-stage.js` remain off-limits (Phase 2 D-46) — none of Phase-3.5's work goes near them.
+- Every shell command in plans uses the `rtk` token-optimized prefix per `CLAUDE.md`.
+- CSP `font-src 'self'` (already covered by Phase 2 D-39) is verified after the Google Fonts removal.
+- `pnpm lint` and `pnpm typecheck` pass on all changed files.
+
+**Plan-phase research:** none — entirely visual/layout work; the design files are the spec, no external research needed.
+
+**Pitfalls addressed:** none new — Phase 3.5 is a fidelity sweep, not a feature surface.
+
+**Depends on:** Phase 3 (executed). Phase 3.5 amends Phase-3 decisions and rewrites surfaces Phase 3 produced.
+
+**Blocks:** Phase 4 should not start until 3.5 is verified — Phase 4 components (streaming chat polish, Tweaks panel, export, open-existing) build on Phase-3.5 surfaces and inherit their visual treatment.
+
+---
+
 ## Phase 4: Streaming + Iteration + Tweaks + Open Existing + Export + Keyboard
 
 **Goal:** Complete the v1 feature set. Each item is independently shippable; together they constitute the polished iteration loop the PRD promises.
@@ -236,17 +292,17 @@
 
 **Pitfalls addressed:** EDITMODE race (Pitfall #2, via TWEAKS-04 best-effort policy + agent notice).
 
-**Depends on:** Phases 1, 2, 3.
+**Depends on:** Phases 1, 2, 3, 3.5.
 
 ---
 
 ## Cross-Phase Dependencies
 
 ```
-Phase 1 ──► Phase 2 ──► Phase 3 ──► Phase 4
-(uv +       (ACP +      (Bootstrap   (Streaming +
- Electron)   transport)  + UI shell)  Tweaks +
-                                      Open + Export)
+Phase 1 ──► Phase 2 ──► Phase 3 ──► Phase 3.5 ──► Phase 4
+(uv +       (ACP +      (Bootstrap   (Design       (Streaming +
+ Electron)   transport)  + UI shell)   fidelity      Tweaks +
+                                       sweep)       Open + Export)
 ```
 
 No phase can be parallelized with another at the phase level. Within each phase, plans may run in parallel where independent (config: `parallelization: true`).
