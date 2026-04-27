@@ -9,7 +9,7 @@ See: `.planning/PROJECT.md` (updated 2026-04-26)
 
 **Core value:** A user can install the app, complete a guided dependency bootstrap, and ship a finished deck (HTML + PPTX) without ever touching a terminal — with no quality regression vs. the current `/deck` CLI workflow.
 
-**Current focus:** Phase 2 complete (2026-04-27) — ready to start Phase 3 (First End-to-End Path) via `/gsd-discuss-phase 3` or `/gsd-plan-phase 3`
+**Current focus:** Phase 3 context captured (2026-04-27) — ready to plan via `/gsd-plan-phase 3`
 
 ## Milestone — v1
 
@@ -60,7 +60,7 @@ See: `.planning/PROJECT.md` (updated 2026-04-26)
 
 ## Next Step
 
-Phase 2 complete — all 12 REQ-IDs verified, all 5 success criteria behaviorally confirmed via stub renderer. Run `/gsd-discuss-phase 3` to start Phase 3 (First End-to-End Path) discussion, or `/gsd-plan-phase 3` to skip discussion.
+Phase 3 context captured 2026-04-27 — 20 decisions (D-51..D-70) across bootstrap installer, visual chrome (SHELL-02/03), gallery thumbnails + warm badge, and workspace shell + minimal Phase-3 chat. Run `/gsd-plan-phase 3` to plan execution against `03-CONTEXT.md`.
 
 ## Outstanding Defects (recorded, not blocking)
 
@@ -77,3 +77,4 @@ Phase 2 also surfaced and fixed two real defects during UAT: preload `.cjs` exte
 *Phase 2 research: 2026-04-26 (ACP package source-verified)*
 *Phase 2 planned: 2026-04-27 (8 plans, verification passed iteration 2/3)*
 *Phase 2 executed: 2026-04-27 (3 waves + 02-09 harness gap-closure; 5/5 SCs UAT-verified; 2 minor defects recorded)*
+*Phase 3 context: 2026-04-27 (20 decisions; 4 areas discussed)*
