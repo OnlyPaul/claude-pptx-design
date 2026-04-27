@@ -1,7 +1,7 @@
 /// <reference path="../forge-env.d.ts" />
 
 import path from 'node:path';
-import { promises as fsp } from 'node:fs';
+import { promises as fsp, type Dirent } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { app, BrowserWindow, type WebContents } from 'electron';
 import {
@@ -63,7 +63,7 @@ function snapshotBootstrapStatus(): BootstrapStatusPayload {
 
 async function listDecks(repoRoot: string): Promise<DeckMeta[]> {
   const outputRoot = path.join(repoRoot, 'output');
-  let entries: Awaited<ReturnType<typeof fsp.readdir>>;
+  let entries: Dirent<string>[];
   try {
     entries = await fsp.readdir(outputRoot, { withFileTypes: true });
   } catch (err) {

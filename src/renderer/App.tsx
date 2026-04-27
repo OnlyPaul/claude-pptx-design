@@ -1,6 +1,7 @@
 import { useEffect, type ReactElement } from 'react';
 import { BootstrapView } from './components/bootstrap/BootstrapView';
 import { Titlebar } from './components/chrome/Titlebar';
+import { GalleryView } from './components/gallery/GalleryView';
 import { useAppShellStore } from './store/app-shell';
 import { useSessionStatusStore } from './store/session-status-store';
 
@@ -31,6 +32,10 @@ export default function App(): ReactElement {
   }, [applySessionStatus, setView]);
 
   const onAllRequiredGreen = (): void => setView('gallery');
+  const onCreateNewDeck = (): void => {
+    useAppShellStore.getState().setActiveSlug(null);
+    useAppShellStore.getState().setView('workspace');
+  };
   const deckTitle = activeSlug ?? undefined;
 
   return (
@@ -50,10 +55,7 @@ export default function App(): ReactElement {
           view={view}
           {...(deckTitle ? { deckTitle } : {})}
           onBackToGallery={goToGallery}
-          onCreateNew={() => {
-            // Plan 07 owns the gallery surface and new-deck affordance.
-            setView('gallery');
-          }}
+          onCreateNew={onCreateNewDeck}
         />
         <main
           style={{
@@ -64,20 +66,7 @@ export default function App(): ReactElement {
           }}
         >
           {view === 'bootstrap' && <BootstrapView onAllRequiredGreen={onAllRequiredGreen} />}
-          {view === 'gallery' && (
-            <div
-              style={{
-                flex: 1,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: 'var(--paper)',
-                font: '400 14px var(--sans-font)',
-              }}
-            >
-              Gallery placeholder — wired in Plan 07
-            </div>
-          )}
+          {view === 'gallery' && <GalleryView onCreateNew={onCreateNewDeck} />}
           {view === 'workspace' && (
             <div
               style={{

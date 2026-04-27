@@ -78,7 +78,25 @@ body {
   mix-blend-mode: overlay;
 }
 
+@keyframes warm-dot-pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.4;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  @keyframes warm-dot-pulse {
+    0%, 100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+
   *,
   *::before,
   *::after {
