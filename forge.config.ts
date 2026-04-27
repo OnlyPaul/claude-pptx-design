@@ -21,6 +21,7 @@ const config: ForgeConfig = {
   packagerConfig: {
     name: 'claude-pptx-design',
     asar: true,
+    extraResource: ['src/main/bootstrap/help'],
     // macOS arm64-only in Phase 1 (D-14, D-15). No @electron/universal yet.
     ...(process.platform === 'darwin' ? { osxUniversal: undefined } : {}),
     ...(hasAppleCreds

@@ -1,25 +1,37 @@
-import type { ReactElement } from 'react';
+import { useEffect, type ReactElement } from 'react';
+import { BootstrapView } from './components/bootstrap/BootstrapView';
 import { Titlebar } from './components/chrome/Titlebar';
+import { useAppShellStore } from './store/app-shell';
+import { useSessionStatusStore } from './store/session-status-store';
 
 /**
- * App shell — Phase 3 SHELL-02 / SHELL-03.
- *
- * View routing is wired in Plan 06 (`src/renderer/store/app-shell.ts`).
- * This file currently renders the chrome + an aurora-desktop interior background
- * with a placeholder content area. Plan 06 swaps the placeholder for the
- * BootstrapView / GalleryView / WorkspaceView switch.
+ * App shell — Phase 3.
+ * Routing per D-69. The app-shell store controls bootstrap/gallery/workspace
+ * view selection, while session-status-store caches the per-slug warm state
+ * used by Plans 07 and 08.
  */
 export default function App(): ReactElement {
-  // PLAN-06-PLACEHOLDER: replace with Zustand view selector.
-  const view = 'gallery' as const;
-  const deckTitle: string | undefined = undefined;
+  const view = useAppShellStore((state) => state.view);
+  const activeSlug = useAppShellStore((state) => state.activeSlug);
+  const setView = useAppShellStore((state) => state.setView);
+  const goToGallery = useAppShellStore((state) => state.goToGallery);
+  const applySessionStatus = useSessionStatusStore((state) => state.apply);
 
-  const onBackToGallery = (): void => {
-    /* PLAN-06-PLACEHOLDER: useAppShellStore.getState().setView('gallery') */
-  };
-  const onCreateNew = (): void => {
-    /* PLAN-06-PLACEHOLDER: open composer */
-  };
+  useEffect(() => {
+    const offBootstrapStatus = window.electronAPI.onBootstrapStatus((payload) => {
+      if (!payload.ok && useAppShellStore.getState().view === 'workspace') return;
+      setView(payload.ok ? 'gallery' : 'bootstrap');
+    });
+    const offSessionStatus = window.electronAPI.onSessionStatus(applySessionStatus);
+
+    return () => {
+      offBootstrapStatus();
+      offSessionStatus();
+    };
+  }, [applySessionStatus, setView]);
+
+  const onAllRequiredGreen = (): void => setView('gallery');
+  const deckTitle = activeSlug ?? undefined;
 
   return (
     <>
@@ -37,24 +49,53 @@ export default function App(): ReactElement {
         <Titlebar
           view={view}
           {...(deckTitle ? { deckTitle } : {})}
-          onBackToGallery={onBackToGallery}
-          onCreateNew={onCreateNew}
+          onBackToGallery={goToGallery}
+          onCreateNew={() => {
+            // Plan 07 owns the gallery surface and new-deck affordance.
+            setView('gallery');
+          }}
         />
         <main
           style={{
             flex: 1,
             display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            background: 'var(--paper)',
+            flexDirection: 'column',
+            background: view === 'bootstrap' ? 'var(--paper)' : 'transparent',
           }}
         >
-          {/* PLAN-06-PLACEHOLDER: <BootstrapView/> | <GalleryView/> | <WorkspaceView/> */}
-          <span style={{ font: '400 14px var(--sans-font)', color: 'var(--muted)' }}>
-            Phase 3 shell ready — views wired in Plan 06
-          </span>
+          {view === 'bootstrap' && <BootstrapView onAllRequiredGreen={onAllRequiredGreen} />}
+          {view === 'gallery' && (
+            <div
+              style={{
+                flex: 1,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: 'var(--paper)',
+                font: '400 14px var(--sans-font)',
+              }}
+            >
+              Gallery placeholder — wired in Plan 07
+            </div>
+          )}
+          {view === 'workspace' && (
+            <div
+              style={{
+                flex: 1,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: 'var(--paper)',
+                font: '400 14px var(--sans-font)',
+              }}
+            >
+              Workspace placeholder for slug={activeSlug ?? '(none)'} — wired in Plan 08
+            </div>
+          )}
         </main>
       </div>
     </>
   );
 }
+
+void useAppShellStore.getState().openWorkspaceForSlug;

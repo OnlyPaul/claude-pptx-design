@@ -21,6 +21,7 @@ function helpDirs(): string[] {
   return [
     path.join(appPath, 'src', 'main', 'bootstrap', 'help'),
     path.join(appPath, 'dist', 'main', 'bootstrap', 'help'),
+    path.join(resourcesPath, 'help'),
     path.join(resourcesPath, 'src', 'main', 'bootstrap', 'help'),
     path.join(resourcesPath, 'bootstrap-help'),
   ];

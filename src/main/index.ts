@@ -16,8 +16,18 @@ import {
   startWatcher,
   stopAllWatchers,
 } from './file-watcher.js';
+import { cancelInstall, installDep, isInstalling } from './bootstrap/install.js';
+import { getHelpText } from './bootstrap/help-loader.js';
+import { computeBootstrapStatus } from './bootstrap/probe-status.js';
+import { type AppConfigV2, loadConfigV2, saveConfigV2 } from './config.js';
 import { createHttpServer } from './http-server.js';
-import { CHANNELS, pushToRenderer, registerIpc } from './ipc.js';
+import {
+  CHANNELS,
+  pushToRenderer,
+  registerIpc,
+  type BootstrapStatusPayload,
+  type DepName,
+} from './ipc.js';
 import { initLogSink, logLine } from './log-sink.js';
 import { resolveAndPersistPaths } from './paths.js';
 import { initSessionStore } from './session-store.js';
@@ -34,10 +44,19 @@ const WINDOW_HEIGHT = 800;
 
 // Track the main window's WebContents so IPC fanout has somewhere to push.
 let mainWindow: BrowserWindow | null = null;
+let lastBootstrapStatus: BootstrapStatusPayload | null = null;
 
 function getMainWebContents(): WebContents | null {
   if (!mainWindow || mainWindow.isDestroyed()) return null;
   return mainWindow.webContents;
+}
+
+function snapshotBootstrapStatus(): BootstrapStatusPayload {
+  const userDataDir = app.getPath('userData');
+  const config = loadConfigV2(userDataDir);
+  const status = computeBootstrapStatus(config, lastBootstrapStatus);
+  lastBootstrapStatus = status;
+  return status;
 }
 
 function createMainWindow(): BrowserWindow {
@@ -194,6 +213,38 @@ if (!ownsLock) {
         const result = killSessionForDebug(slug);
         return { ok: result.ok };
       },
+      bootstrapProbe: async () => snapshotBootstrapStatus(),
+      bootstrapInstall: async (dep: DepName) => {
+        if (isInstalling(dep)) return { ok: false };
+        const result = await installDep(dep, { getMainWebContents });
+        await resolveAndPersistPaths(app.getPath('userData'));
+        const status = snapshotBootstrapStatus();
+        pushToRenderer(CHANNELS.bootstrapStatus, status, getMainWebContents);
+        return { ok: result.ok };
+      },
+      bootstrapCancelInstall: async (dep: DepName) => cancelInstall(dep),
+      bootstrapGetHelp: async (dep: DepName) => getHelpText(dep),
+      appGetWorkspaceSplit: async () => {
+        const config = loadConfigV2(app.getPath('userData'));
+        return config?.ui.workspaceSplit ?? 0.38;
+      },
+      appSetWorkspaceSplit: async (ratio: number) => {
+        if (typeof ratio !== 'number' || !Number.isFinite(ratio) || ratio < 0.20 || ratio > 0.70) {
+          return { ok: false };
+        }
+        const userDataDir = app.getPath('userData');
+        const config = loadConfigV2(userDataDir);
+        if (!config) return { ok: false };
+        const nextConfig: AppConfigV2 = {
+          ...config,
+          ui: {
+            ...config.ui,
+            workspaceSplit: ratio,
+          },
+        };
+        await saveConfigV2(userDataDir, nextConfig);
+        return { ok: true };
+      },
     });
 
     mainWindow = createMainWindow();
@@ -203,6 +254,13 @@ if (!ownsLock) {
     // gated on did-finish-load.
     mainWindow.webContents.on('did-finish-load', () => {
       pushToRenderer(CHANNELS.serverReady, { port }, getMainWebContents);
+      const status = snapshotBootstrapStatus();
+      pushToRenderer(CHANNELS.bootstrapStatus, status, getMainWebContents);
+      void logLine(
+        'INFO',
+        '[main]',
+        `bootstrap:status emitted ok=${status.ok} missingRequired=${status.missingRequired.join(',')}`,
+      );
       void logLine('INFO', '[main]', `pushed server:ready port=${port}`);
     });
 
