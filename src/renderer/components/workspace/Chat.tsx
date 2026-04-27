@@ -130,9 +130,10 @@ export function Chat({ slug }: ChatProps): ReactElement {
 
     const offError = window.electronAPI.onAcpError((payload: AcpErrorPayload) => {
       if (!payload.slug) return;
+      const slug = payload.slug;
       setEntriesBySlug((state) => ({
         ...state,
-        [payload.slug]: appendEntry(state[payload.slug] ?? [], {
+        [slug]: appendEntry(state[slug] ?? [], {
           id: `${Date.now()}-error`,
           type: 'assistant',
           text: payload.stderrTail || `ACP error: ${payload.code}`,
@@ -176,7 +177,9 @@ export function Chat({ slug }: ChatProps): ReactElement {
         display: 'flex',
         flexDirection: 'column',
         gap: 12,
-        background: 'var(--paper)',
+        background: 'linear-gradient(180deg, rgba(255,255,255,0.65), rgba(245,246,249,0.55))',
+        backdropFilter: 'blur(16px) saturate(1.4)',
+        WebkitBackdropFilter: 'blur(16px) saturate(1.4)',
       }}
     >
       {entries.length === 0 ? (
@@ -198,7 +201,11 @@ export function Chat({ slug }: ChatProps): ReactElement {
             <div
               key={entry.id}
               style={{
-                font: '400 12px/1.5 var(--mono-font)',
+                fontFamily: 'var(--mono-font)',
+                fontSize: 12,
+                lineHeight: 1.5,
+                fontWeight: 400,
+                letterSpacing: '0.04em',
                 color: 'var(--muted)',
               }}
             >

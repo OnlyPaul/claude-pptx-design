@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactElement } from 'react';
 import { useAppShellStore } from '../../store/app-shell';
 import { useWorkspaceStore } from '../../store/workspace-store';
+import { ComposerMasthead } from './ComposerMasthead';
 
 const STOP_WORDS = new Set([
   'a',
@@ -86,7 +87,7 @@ export function Composer(): ReactElement {
   const includeSpeakerNotes = activeSlug
     ? (includesSpeakerNotesBySlug[activeSlug] ?? false)
     : draftSpeakerNotes;
-  const placeholder = isFirstMessage ? 'What do you want to present?' : 'Reply to the agent…';
+  const placeholder = isFirstMessage ? 'Describe your deck…' : 'Reply to the agent…';
   const preview = useMemo(
     () => commandPreview(draft, includeSpeakerNotes),
     [draft, includeSpeakerNotes],
@@ -160,101 +161,110 @@ export function Composer(): ReactElement {
   return (
     <div
       style={{
-        borderTop: '1px solid var(--rule)',
-        padding: 16,
-        background: 'rgba(245, 246, 249, 0.92)',
+        display: 'flex',
+        flexDirection: 'column',
+        flex: isFirstMessage ? 1 : undefined,
       }}
     >
+      {isFirstMessage ? <ComposerMasthead /> : null}
       <div
         style={{
-          border: '1px solid var(--rule)',
-          borderRadius: 16,
-          background: 'var(--paper)',
-          boxShadow: '0 12px 30px rgba(14, 17, 25, 0.06)',
+          borderTop: isFirstMessage ? 0 : '1px solid var(--rule)',
+          padding: 16,
+          background: 'rgba(245, 246, 249, 0.92)',
         }}
       >
-        <textarea
-          ref={textareaRef}
-          value={draft}
-          onChange={(event) => setDraft(event.target.value)}
-          onKeyDown={onKeyDown}
-          placeholder={placeholder}
-          rows={4}
-          style={{
-            width: '100%',
-            resize: 'none',
-            border: 0,
-            outline: 'none',
-            background: 'transparent',
-            padding: '18px 18px 12px',
-            font: '400 16px/1.5 var(--sans-font)',
-            color: 'var(--ink)',
-            boxSizing: 'border-box',
-          }}
-        />
         <div
           style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 12,
-            borderTop: '1px solid var(--rule)',
-            padding: '12px 16px 14px',
+            border: '1px solid var(--rule)',
+            borderRadius: 16,
+            background: 'var(--paper)',
+            boxShadow: '0 12px 30px rgba(14, 17, 25, 0.06)',
           }}
         >
-          <label
+          <textarea
+            ref={textareaRef}
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            onKeyDown={onKeyDown}
+            placeholder={placeholder}
+            rows={4}
             style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 8,
-              font: '500 12px/1 var(--sans-font)',
-              color: 'var(--muted)',
-              cursor: 'pointer',
+              width: '100%',
+              resize: 'none',
+              border: 0,
+              outline: 'none',
+              background: 'transparent',
+              padding: '18px 18px 12px',
+              font: '400 16px/1.5 var(--sans-font)',
+              color: 'var(--ink)',
+              boxSizing: 'border-box',
             }}
-          >
-            <input
-              type="checkbox"
-              checked={includeSpeakerNotes}
-              onChange={(event) => {
-                if (activeSlug) {
-                  setSpeakerNotes(activeSlug, event.target.checked);
-                } else {
-                  setDraftSpeakerNotes(event.target.checked);
-                }
-              }}
-            />
-            Include speaker notes
-          </label>
+          />
           <div
             style={{
-              flex: 1,
-              minWidth: 0,
-              font: '400 12px/1.5 var(--mono-font)',
-              color: 'var(--muted)',
-              whiteSpace: 'nowrap',
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 12,
+              borderTop: '1px solid var(--rule)',
+              padding: '12px 16px 14px',
             }}
           >
-            {preview}
+            <label
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 8,
+                font: '500 12px/1 var(--sans-font)',
+                color: 'var(--muted)',
+                cursor: 'pointer',
+              }}
+            >
+              <input
+                type="checkbox"
+                checked={includeSpeakerNotes}
+                onChange={(event) => {
+                  if (activeSlug) {
+                    setSpeakerNotes(activeSlug, event.target.checked);
+                  } else {
+                    setDraftSpeakerNotes(event.target.checked);
+                  }
+                }}
+              />
+              Include speaker notes
+            </label>
+            <div
+              style={{
+                flex: 1,
+                minWidth: 0,
+                font: '400 12px/1.5 var(--mono-font)',
+                color: 'var(--muted)',
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+              }}
+            >
+              {preview}
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                void submit();
+              }}
+              disabled={!draft.trim() || isSending}
+              style={{
+                border: 0,
+                borderRadius: 999,
+                padding: '10px 16px',
+                font: '600 13px/1 var(--sans-font)',
+                color: '#fff',
+                background: !draft.trim() || isSending ? 'var(--muted-soft)' : 'var(--accent-deep)',
+                cursor: !draft.trim() || isSending ? 'not-allowed' : 'pointer',
+              }}
+            >
+              Send
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              void submit();
-            }}
-            disabled={!draft.trim() || isSending}
-            style={{
-              border: 0,
-              borderRadius: 999,
-              padding: '10px 16px',
-              font: '600 13px/1 var(--sans-font)',
-              color: '#fff',
-              background: !draft.trim() || isSending ? 'var(--muted-soft)' : 'var(--accent-deep)',
-              cursor: !draft.trim() || isSending ? 'not-allowed' : 'pointer',
-            }}
-          >
-            Send
-          </button>
         </div>
       </div>
       {error ? (

@@ -62,6 +62,30 @@ function snapshotBootstrapStatus(): BootstrapStatusPayload {
   return status;
 }
 
+function emitBootstrapRegression(status: BootstrapStatusPayload): void {
+  if (status.regressedOptional.length === 0) return;
+  const label =
+    status.regressedOptional.length === 1
+      ? `${status.regressedOptional[0]} needs attention`
+      : `${status.regressedOptional.length} optional tools need attention`;
+  pushToRenderer(
+    CHANNELS.bootstrapRegressionDetected,
+    {
+      severity: 'warn',
+      message: `Verifier notice: ${label}. Re-run check after updating your local tooling.`,
+    },
+    getMainWebContents,
+  );
+}
+
+interface ProbeReport {
+  slideCount?: number;
+  probe?: {
+    slide_count?: number;
+    speaker_notes_count?: number;
+  };
+}
+
 async function listDecks(repoRoot: string): Promise<DeckMeta[]> {
   const outputRoot = path.join(repoRoot, 'output');
   let entries: Dirent<string>[];
@@ -83,17 +107,60 @@ async function listDecks(repoRoot: string): Promise<DeckMeta[]> {
       const stat = await fsp.stat(presentationPath);
       if (!stat.isFile()) continue;
 
+      const screenshotsRoot = path.join(outputRoot, slug, 'screenshots');
       let hasThumb = false;
       try {
-        const thumbStat = await fsp.stat(
-          path.join(outputRoot, slug, 'screenshots', 'slide-01.png'),
-        );
+        const thumbStat = await fsp.stat(path.join(screenshotsRoot, 'slide-01.png'));
         hasThumb = thumbStat.isFile();
       } catch {
         // Missing thumbnails are expected while generation is in progress.
       }
 
-      decks.push({ slug, mtime: stat.mtimeMs, hasThumb });
+      let slideCount: number | null = null;
+      let hasNotes = false;
+      try {
+        const reportRaw = await fsp.readFile(path.join(screenshotsRoot, '_report.json'), 'utf8');
+        const report = JSON.parse(reportRaw) as ProbeReport;
+        slideCount =
+          typeof report.slideCount === 'number'
+            ? report.slideCount
+            : typeof report.probe?.slide_count === 'number'
+              ? report.probe.slide_count
+              : null;
+        hasNotes =
+          typeof report.probe?.speaker_notes_count === 'number' &&
+          report.probe.speaker_notes_count > 0;
+      } catch {
+        try {
+          const files = await fsp.readdir(screenshotsRoot);
+          const counted = files.filter((file) => /^slide-\d+\.png$/i.test(file)).length;
+          slideCount = counted > 0 ? counted : null;
+        } catch {
+          slideCount = null;
+        }
+      }
+
+      if (!hasNotes) {
+        try {
+          await fsp.access(path.join(outputRoot, slug, '.has-notes'));
+          hasNotes = true;
+        } catch {
+          hasNotes = false;
+        }
+      }
+
+      let designSystem: string | null = null;
+      try {
+        const html = await fsp.readFile(presentationPath, 'utf8');
+        const match = /design-systems\/([^"'\s/]+)/i.exec(html);
+        if (match) {
+          designSystem = match[1]?.replace(/\.(md|css|json)$/i, '') ?? null;
+        }
+      } catch {
+        designSystem = null;
+      }
+
+      decks.push({ slug, mtime: stat.mtimeMs, hasThumb, slideCount, hasNotes, designSystem });
     } catch {
       // Skip directories that are not complete decks.
     }
@@ -264,6 +331,7 @@ if (!ownsLock) {
         await resolveAndPersistPaths(app.getPath('userData'));
         const status = snapshotBootstrapStatus();
         pushToRenderer(CHANNELS.bootstrapStatus, status, getMainWebContents);
+        emitBootstrapRegression(status);
         return { ok: result.ok };
       },
       bootstrapCancelInstall: async (dep: DepName) => cancelInstall(dep),
@@ -302,6 +370,7 @@ if (!ownsLock) {
       pushToRenderer(CHANNELS.serverReady, { port }, getMainWebContents);
       const status = snapshotBootstrapStatus();
       pushToRenderer(CHANNELS.bootstrapStatus, status, getMainWebContents);
+      emitBootstrapRegression(status);
       void logLine(
         'INFO',
         '[main]',

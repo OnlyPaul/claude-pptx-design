@@ -40,38 +40,36 @@ export default function App(): ReactElement {
   const deckTitle = activeSlug ?? undefined;
 
   return (
-    <>
-      <div className="aurora-desktop" aria-hidden="true" />
-      <div
+    <div
+      style={{
+        position: 'relative',
+        zIndex: 1,
+        display: 'flex',
+        flexDirection: 'column',
+        minHeight: '100vh',
+        color: 'var(--ink)',
+        background: 'var(--paper)',
+      }}
+    >
+      <Titlebar
+        view={view}
+        {...(deckTitle ? { deckTitle } : {})}
+        onBackToGallery={goToGallery}
+        onCreateNew={onCreateNewDeck}
+      />
+      <main
         style={{
-          position: 'relative',
-          zIndex: 1,
+          flex: 1,
           display: 'flex',
           flexDirection: 'column',
-          minHeight: '100vh',
-          color: 'var(--ink)',
+          background: 'var(--paper)',
         }}
       >
-        <Titlebar
-          view={view}
-          {...(deckTitle ? { deckTitle } : {})}
-          onBackToGallery={goToGallery}
-          onCreateNew={onCreateNewDeck}
-        />
-        <main
-          style={{
-            flex: 1,
-            display: 'flex',
-            flexDirection: 'column',
-            background: view === 'bootstrap' ? 'var(--paper)' : 'transparent',
-          }}
-        >
-          {view === 'bootstrap' && <BootstrapView onAllRequiredGreen={onAllRequiredGreen} />}
-          {view === 'gallery' && <GalleryView onCreateNew={onCreateNewDeck} />}
-          {view === 'workspace' && <WorkspaceView />}
-        </main>
-      </div>
-    </>
+        {view === 'bootstrap' && <BootstrapView onAllRequiredGreen={onAllRequiredGreen} />}
+        {view === 'gallery' && <GalleryView onCreateNew={onCreateNewDeck} />}
+        {view === 'workspace' && <WorkspaceView />}
+      </main>
+    </div>
   );
 }
 

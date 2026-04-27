@@ -9,7 +9,7 @@ See: `.planning/PROJECT.md` (updated 2026-04-26)
 
 **Core value:** A user can install the app, complete a guided dependency bootstrap, and ship a finished deck (HTML + PPTX) without ever touching a terminal — with no quality regression vs. the current `/deck` CLI workflow.
 
-**Current focus:** Phase 3.5 (design fidelity sweep) planned 2026-04-27 — 3 PLAN.md files in `.planning/phases/03.5-design-fidelity/` covering D-71..D-84 across 2 waves. Wave 1: theme/fonts/Titlebar (03.5-01). Wave 2 (parallel): editorial gallery (03.5-02), composer masthead + chat (03.5-03). All 8 REQ-IDs (BOOT-05, SHELL-02, SHELL-03, GALLERY-01, GALLERY-02, NEW-01, COMPOSER-01, WORKSPACE-01) covered. Ready to execute: `/gsd-execute-phase 3.5`.
+**Current focus:** Phase 3.5 (design fidelity sweep) executed in the working tree on 2026-04-27. Wave 1 delivered local fonts, paper-shell tokens, and titlebar refinements; Wave 2 delivered the editorial gallery, bootstrap regression banner, composer masthead, and glass chat surface. Verification passed through `pnpm lint`, raw `pnpm typecheck`, and `pnpm package`.
 
 ## Milestone — v1
 
@@ -18,7 +18,7 @@ See: `.planning/PROJECT.md` (updated 2026-04-26)
 | 1 — Foundation | ✓ Complete | 4/4 | 100% |
 | 2 — Transport Backbone | ✓ Complete | 9/9 | 100% |
 | 3 — First End-to-End Path | ◆ Executed (uncommitted final slice) | 8/8 | 100% |
-| 3.5 — Design Fidelity Sweep | ◆ Ready to execute | 0/3 | 0% |
+| 3.5 — Design Fidelity Sweep | ◆ Executed (uncommitted) | 3/3 | 100% |
 | 4 — Streaming + Tweaks + Open + Export | ○ Not started | 0/0 | 0% |
 
 **Overall:** 15/50 requirements verified · ████░░░░░░ 30%
@@ -61,9 +61,9 @@ See: `.planning/PROJECT.md` (updated 2026-04-26)
 
 ## Next Step
 
-1. Finalize Phase 3 by committing the already-verified Plan 08 workspace files once git staging is available again.
-2. Review `.planning/phases/03.5-design-fidelity/03.5-CONTEXT.md` and push back on any of the 14 amendments (D-71..D-84) before planning.
-3. Run `/gsd-plan-phase 3.5` to generate the 3 plan files.
+1. Commit the Phase 3.5 working-tree changes and summaries.
+2. Decide whether to clean up the remaining untracked repo-local workflow directories (`.codex/`, `.cursor/`, `.rtk/`, `dist/`) before the next execution slice.
+3. Start Phase 4 planning/execution once the design-fidelity sweep is committed.
 
 Wave 1 completed on 2026-04-27 with Plans `03-01`, `03-02`, and `03-03`.
 Wave 2 completed on 2026-04-27 with Plans `03-04`, `03-05`, and `03-06`.
@@ -92,3 +92,4 @@ Phase 2 also surfaced and fixed two real defects during UAT: preload `.cjs` exte
 *Phase 3 execution: 2026-04-27 (Wave 2 complete: 03-04 bootstrap installer, 03-05 bootstrap UI, 03-06 app shell router; 6/8 plans done)*
 *Phase 3 execution: 2026-04-27 (Wave 3 complete in working tree: 03-07 gallery, 03-08 workspace/composer/viewer; local lint/typecheck/package passed; final git commit pending usage-limit reset)*
 *Phase 3.5 inserted: 2026-04-27 (design-fidelity sweep — 14 amendments D-71..D-84 drafted in 03.5-CONTEXT.md; targets paper interior, editorial gallery, composer masthead, light-glass chat, display-font utilities, local font bundling)*
+*Phase 3.5 execution: 2026-04-27 (03.5-01 local fonts + paper shell, 03.5-02 editorial gallery + regression banner, 03.5-03 composer masthead + chat glass; lint/typecheck/package passed after sandboxed package retry)*

@@ -31,11 +31,11 @@ export function Titlebar({
     alignItems: 'center',
     gap: '12px',
     padding: isMac ? '0 16px 0 80px' : '0 16px',
-    background: 'var(--glass-strong)',
+    background:
+      'linear-gradient(180deg, rgba(255, 255, 255, 0.78), rgba(245, 246, 249, 0.92))',
     backdropFilter: 'blur(20px) saturate(1.4)',
     WebkitBackdropFilter: 'blur(20px) saturate(1.4)',
-    borderBottom: '1px solid var(--glass-edge)',
-    boxShadow: 'var(--glass-shadow)',
+    borderBottom: '0.5px solid var(--rule)',
     WebkitAppRegion: 'drag',
   };
 

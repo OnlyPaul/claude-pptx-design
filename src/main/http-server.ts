@@ -56,7 +56,7 @@ export function createHttpServer(opts: { repoRoot: string }): {
   // ---- D-38 path-traversal guard (BEFORE express.static) ----
   app.use((req: Request, res: Response, next: NextFunction) => {
     // RESEARCH Pitfall #4: anchor under outputRoot via leading '.'.
-    const requested = path.resolve(outputRoot, '.' + req.path);
+    const requested = path.resolve(outputRoot, `.${req.path}`);
     if (requested !== outputRoot && !requested.startsWith(outputRoot + path.sep)) {
       void logLine('WARN', '[server]', `403 traversal-rejected req.path=${req.path}`);
       res.status(403).type('text/plain').send('forbidden');

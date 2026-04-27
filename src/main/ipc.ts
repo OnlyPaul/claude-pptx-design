@@ -76,6 +76,9 @@ export interface DeckMeta {
   slug: string;
   mtime: number;
   hasThumb: boolean;
+  slideCount: number | null;
+  hasNotes: boolean;
+  designSystem: string | null;
 }
 
 /** All channel names. NEVER reference these as string literals from main. */
@@ -105,6 +108,7 @@ export const CHANNELS = {
   bootstrapStatus: 'bootstrap:status',
   bootstrapInstallLine: 'bootstrap:install-line',
   bootstrapInstallDone: 'bootstrap:install-done',
+  bootstrapRegressionDetected: 'bootstrap:regression-detected',
   sessionStatus: 'session:status',
 } as const;
 

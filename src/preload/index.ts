@@ -113,6 +113,9 @@ const electronAPI = Object.freeze({
     on<BootstrapInstallLinePayload>('bootstrap:install-line', cb),
   onBootstrapInstallDone: (cb: (p: BootstrapInstallDonePayload) => void): (() => void) =>
     on<BootstrapInstallDonePayload>('bootstrap:install-done', cb),
+  onBootstrapRegressionDetected: (
+    cb: (p: { severity: 'warn' | 'err'; message: string }) => void,
+  ): (() => void) => on('bootstrap:regression-detected', cb),
   onSessionStatus: (cb: (p: SessionStatusPayload) => void): (() => void) =>
     on<SessionStatusPayload>('session:status', cb),
 });
