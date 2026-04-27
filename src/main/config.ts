@@ -8,7 +8,7 @@
 //
 // Pure Node fs/path so the module is unit-testable without Electron.
 
-import { promises as fs, readFileSync } from 'node:fs';
+import { promises as fs, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 /**
@@ -23,6 +23,11 @@ export interface ResolvedPaths {
   claude: string | null;
 }
 
+export interface ResolvedPathsV2 extends ResolvedPaths {
+  libreoffice: string | null;
+  playwrightChromium: boolean | null;
+}
+
 /**
  * Persisted config schema, version 1.
  *
@@ -35,6 +40,17 @@ export interface AppConfigV1 {
   resolvedAt: string;
 }
 
+export interface UiSlice {
+  workspaceSplit: number;
+}
+
+export interface AppConfigV2 {
+  version: 2;
+  paths: ResolvedPathsV2;
+  ui: UiSlice;
+  resolvedAt: string;
+}
+
 const CONFIG_FILENAME = 'config.json';
 
 function configPath(userDataDir: string): string {
@@ -43,7 +59,7 @@ function configPath(userDataDir: string): string {
 
 function isValidPaths(value: unknown): value is ResolvedPaths {
   if (!value || typeof value !== 'object') return false;
-  const paths = value as Record<string, unknown>;
+  const paths = value as unknown as Record<string, unknown>;
   const keys: ReadonlyArray<keyof ResolvedPaths> = ['uv', 'node', 'pnpm', 'python3', 'claude'];
   for (const key of keys) {
     const v = paths[key];
@@ -61,6 +77,50 @@ function isValidConfig(value: unknown): value is AppConfigV1 {
   return true;
 }
 
+function isValidPathsV2(value: unknown): value is ResolvedPathsV2 {
+  if (!isValidPaths(value)) return false;
+  const paths = value as unknown as Record<string, unknown>;
+  const lo = paths.libreoffice;
+  if (lo !== null && typeof lo !== 'string') return false;
+  const pc = paths.playwrightChromium;
+  if (pc !== null && typeof pc !== 'boolean') return false;
+  return true;
+}
+
+function isValidUiSlice(value: unknown): value is UiSlice {
+  if (!value || typeof value !== 'object') return false;
+  const ui = value as Record<string, unknown>;
+  const ws = ui.workspaceSplit;
+  if (typeof ws !== 'number') return false;
+  if (!Number.isFinite(ws)) return false;
+  if (ws < 0.20 || ws > 0.70) return false;
+  return true;
+}
+
+function isValidConfigV2(value: unknown): value is AppConfigV2 {
+  if (!value || typeof value !== 'object') return false;
+  const cfg = value as Record<string, unknown>;
+  if (cfg.version !== 2) return false;
+  if (!isValidPathsV2(cfg.paths)) return false;
+  if (!isValidUiSlice(cfg.ui)) return false;
+  if (typeof cfg.resolvedAt !== 'string') return false;
+  return true;
+}
+
+export function migrateConfigToV2(input: AppConfigV1 | AppConfigV2): AppConfigV2 {
+  if (input.version === 2) return input;
+  return {
+    version: 2,
+    paths: {
+      ...input.paths,
+      libreoffice: null,
+      playwrightChromium: null,
+    },
+    ui: { workspaceSplit: 0.38 },
+    resolvedAt: input.resolvedAt,
+  };
+}
+
 /**
  * Load the persisted config from `<userDataDir>/config.json`.
  *
@@ -72,11 +132,53 @@ export function loadConfig(userDataDir: string): AppConfigV1 | null {
   try {
     const raw = readFileSync(configPath(userDataDir), 'utf8');
     const parsed: unknown = JSON.parse(raw);
-    if (!isValidConfig(parsed)) return null;
-    return parsed;
+    if (isValidConfig(parsed)) return parsed;
+    if (isValidConfigV2(parsed)) {
+      return {
+        version: 1,
+        paths: {
+          uv: parsed.paths.uv,
+          node: parsed.paths.node,
+          pnpm: parsed.paths.pnpm,
+          python3: parsed.paths.python3,
+          claude: parsed.paths.claude,
+        },
+        resolvedAt: parsed.resolvedAt,
+      };
+    }
+    return null;
   } catch {
     return null;
   }
+}
+
+export function loadConfigV2(userDataDir: string): AppConfigV2 | null {
+  const filePath = configPath(userDataDir);
+  try {
+    const raw = readFileSync(filePath, 'utf8');
+    const parsed: unknown = JSON.parse(raw);
+    if (isValidConfigV2(parsed)) return parsed;
+    if (isValidConfig(parsed)) {
+      const migrated = migrateConfigToV2(parsed);
+      try {
+        writeFileSync(filePath, `${JSON.stringify(migrated, null, 2)}\n`, 'utf8');
+      } catch {
+        // Migration is opportunistic on read; later saves will retry.
+      }
+      return migrated;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+async function writeConfigAtomic(userDataDir: string, json: string): Promise<void> {
+  await fs.mkdir(userDataDir, { recursive: true });
+  const finalPath = configPath(userDataDir);
+  const tempPath = `${finalPath}.tmp`;
+  await fs.writeFile(tempPath, json, 'utf8');
+  await fs.rename(tempPath, finalPath);
 }
 
 /**
@@ -85,7 +187,11 @@ export function loadConfig(userDataDir: string): AppConfigV1 | null {
  * run before Electron has materialized userData).
  */
 export async function saveConfig(userDataDir: string, config: AppConfigV1): Promise<void> {
-  await fs.mkdir(userDataDir, { recursive: true });
   const json = `${JSON.stringify(config, null, 2)}\n`;
-  await fs.writeFile(configPath(userDataDir), json, 'utf8');
+  await writeConfigAtomic(userDataDir, json);
+}
+
+export async function saveConfigV2(userDataDir: string, config: AppConfigV2): Promise<void> {
+  const json = `${JSON.stringify(config, null, 2)}\n`;
+  await writeConfigAtomic(userDataDir, json);
 }

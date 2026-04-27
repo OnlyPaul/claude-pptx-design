@@ -2,18 +2,41 @@
 
 :root {
   --color-accent: #6e8aff;
-  /* glass tokens (D-08): match design/app.html aurora palette */
+  --paper: #f5f6f9;
+  --ink: #0e1119;
+  --ink-soft: #1a1f2c;
+  --muted: #6a7188;
+  --muted-soft: #9098ad;
+  --rule: rgba(14, 17, 25, 0.08);
+  --rule-strong: rgba(14, 17, 25, 0.16);
+  --accent: #6e8aff;
+  --accent-soft: rgba(110, 138, 255, 0.14);
+  --accent-edge: rgba(110, 138, 255, 0.34);
+  --accent-deep: #4d6bef;
+  --ok: #46c08a;
+  --warn: #e0a84a;
+  --err: #e26a6a;
+  --glass: rgba(255, 255, 255, 0.10);
+  --glass-strong: rgba(255, 255, 255, 0.16);
+  --glass-deep: rgba(255, 255, 255, 0.26);
+  --glass-edge: rgba(255, 255, 255, 0.28);
+  --glass-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.18) inset,
+    0 0 0 1px rgba(255, 255, 255, 0.06),
+    0 12px 40px rgba(0, 0, 0, 0.35),
+    0 2px 8px rgba(0, 0, 0, 0.20);
+  --display-font: 'Bricolage Grotesque', system-ui, sans-serif;
+  --sans-font: 'Inter', system-ui, sans-serif;
+  --mono-font: 'IBM Plex Mono', ui-monospace, monospace;
+  /* retained Phase 1 aliases for existing utility usage */
   --glass-bg: rgba(20, 22, 36, 0.6);
   --glass-border: rgba(255, 255, 255, 0.08);
-  --glass-strong: rgba(255, 255, 255, 0.16);
-  --ink: #e7e9f3;
-  --ink-soft: #b9bdd0;
 }
 
 @theme {
   --color-accent: #6e8aff;
-  --color-ink: #e7e9f3;
-  --color-ink-soft: #b9bdd0;
+  --color-ink: #0e1119;
+  --color-ink-soft: #1a1f2c;
   --color-glass-bg: rgba(20, 22, 36, 0.6);
   --color-glass-border: rgba(255, 255, 255, 0.08);
 }
@@ -27,14 +50,41 @@ body,
 body {
   margin: 0;
   color: var(--ink);
-  background-color: #0a0d18;
-  background-image:
-    radial-gradient(ellipse 70% 60% at 18% 22%, rgba(110, 138, 255, 0.42), transparent 60%),
-    radial-gradient(ellipse 60% 50% at 82% 78%, rgba(176, 102, 220, 0.3), transparent 60%),
-    radial-gradient(ellipse 50% 40% at 60% 50%, rgba(70, 200, 220, 0.1), transparent 70%),
-    linear-gradient(135deg, #060914 0%, #0e1224 50%, #050810 100%);
-  background-attachment: fixed;
-  font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  background: var(--paper);
+  font-family: var(--sans-font);
+  font-size: 14px;
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   font-feature-settings: "ss01", "cv11";
+}
+
+.aurora-desktop {
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 70% 60% at 18% 22%, rgba(110, 138, 255, 0.42), transparent 60%),
+    radial-gradient(ellipse 60% 50% at 82% 78%, rgba(176, 102, 220, 0.30), transparent 60%),
+    radial-gradient(ellipse 50% 40% at 60% 50%, rgba(70, 200, 220, 0.10), transparent 70%),
+    linear-gradient(135deg, #060914 0%, #0e1224 50%, #050810 100%);
+}
+
+.aurora-desktop::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.20 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+  opacity: 0.55;
+  pointer-events: none;
+  mix-blend-mode: overlay;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    /* biome-ignore lint/complexity/noImportantStyles: reduced-motion override must win */
+    animation-duration: 0.001ms !important;
+    /* biome-ignore lint/complexity/noImportantStyles: reduced-motion override must win */
+    transition-duration: 0.001ms !important;
+  }
 }

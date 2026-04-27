@@ -9,16 +9,23 @@
 //
 // `resolveAndPersistPaths` is invoked once per `app.whenReady()` (D-20)
 // before the renderer window opens, and persists results via
-// `saveConfig` from `./config.ts`.
+// `saveConfigV2` from `./config.ts`.
 
 import { spawn } from 'node:child_process';
 import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { type AppConfigV1, type ResolvedPaths, saveConfig } from './config.js';
+import { logLine } from './log-sink.js';
+import {
+  type AppConfigV2,
+  type ResolvedPathsV2,
+  type UiSlice,
+  loadConfigV2,
+  saveConfigV2,
+} from './config.js';
 
 /** Names this resolver knows how to look up. */
-export type BinName = 'uv' | 'node' | 'pnpm' | 'python3' | 'claude';
+export type BinName = 'uv' | 'node' | 'pnpm' | 'python3' | 'claude' | 'libreoffice';
 
 /** Hard upper bound on a single `--version` probe. */
 const VERSION_PROBE_TIMEOUT_MS = 2000;
@@ -68,6 +75,10 @@ function knownLocationsFor(name: BinName): string[] {
           path.join(userProfile, '.local', 'bin', 'claude.exe'),
           path.join(userProfile, '.claude', 'local', 'claude.exe'),
         ];
+      case 'libreoffice':
+        return [
+          path.join(process.env.ProgramFiles ?? '', 'LibreOffice', 'program', 'soffice.exe'),
+        ];
     }
   }
 
@@ -100,7 +111,13 @@ function knownLocationsFor(name: BinName): string[] {
         '/opt/homebrew/bin/claude',
         '/usr/local/bin/claude',
       ];
+    case 'libreoffice':
+      return ['/Applications/LibreOffice.app/Contents/MacOS/soffice'];
   }
+}
+
+function logProbeFailure(message: string): void {
+  void logLine('WARN', '[paths]', message);
 }
 
 /**
@@ -125,6 +142,7 @@ function probeVersion(candidate: string): Promise<boolean> {
       } catch {
         /* ignore */
       }
+      logProbeFailure(`version probe timed out candidate=${candidate}`);
       resolve(false);
     }, VERSION_PROBE_TIMEOUT_MS);
 
@@ -132,6 +150,7 @@ function probeVersion(candidate: string): Promise<boolean> {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
+      logProbeFailure(`version probe errored candidate=${candidate}`);
       resolve(false);
     });
 
@@ -139,6 +158,9 @@ function probeVersion(candidate: string): Promise<boolean> {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
+      if (code !== 0) {
+        logProbeFailure(`version probe failed candidate=${candidate} code=${String(code)}`);
+      }
       resolve(code === 0);
     });
   });
@@ -181,6 +203,7 @@ function pathLookup(name: BinName): Promise<string | null> {
       } catch {
         /* ignore */
       }
+      logProbeFailure(`PATH lookup timed out bin=${name}`);
       resolveOuter(null);
     }, VERSION_PROBE_TIMEOUT_MS);
 
@@ -192,6 +215,7 @@ function pathLookup(name: BinName): Promise<string | null> {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
+      logProbeFailure(`PATH lookup errored bin=${name}`);
       resolveOuter(null);
     });
 
@@ -200,6 +224,7 @@ function pathLookup(name: BinName): Promise<string | null> {
       settled = true;
       clearTimeout(timer);
       if (code !== 0) {
+        logProbeFailure(`PATH lookup failed bin=${name} code=${String(code)}`);
         resolveOuter(null);
         return;
       }
@@ -208,6 +233,56 @@ function pathLookup(name: BinName): Promise<string | null> {
         .map((s) => s.trim())
         .find(Boolean);
       resolveOuter(first ?? null);
+    });
+  });
+}
+
+export function probePlaywrightChromium(uvBinPath: string): Promise<boolean> {
+  return new Promise<boolean>((resolve) => {
+    let settled = false;
+    const child = spawn(
+      uvBinPath,
+      [
+        'run',
+        'python',
+        '-c',
+        'from playwright.sync_api import sync_playwright; sync_playwright().__enter__().chromium.executable_path',
+      ],
+      {
+        stdio: 'ignore',
+        windowsHide: true,
+        cwd: process.cwd(),
+      },
+    );
+
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      try {
+        child.kill('SIGKILL');
+      } catch {
+        /* ignore */
+      }
+      logProbeFailure('Playwright Chromium probe timed out after 5000ms');
+      resolve(false);
+    }, 5000);
+
+    child.once('error', () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      logProbeFailure('Playwright Chromium probe errored');
+      resolve(false);
+    });
+
+    child.once('exit', (code) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      if (code !== 0) {
+        logProbeFailure(`Playwright Chromium probe failed code=${String(code)}`);
+      }
+      resolve(code === 0);
     });
   });
 }
@@ -239,23 +314,33 @@ export async function resolveBin(name: BinName): Promise<string | null> {
 }
 
 /**
- * Resolve all required tools in parallel, build an `AppConfigV1`, and
+ * Resolve all required tools in parallel, build an `AppConfigV2`, and
  * persist it to `<userDataDir>/config.json`. Returns the config so the
  * caller can log diagnostics or warn on missing required tools.
  *
  * Required tool: `uv` — Phase 2/3 will hard-block on it. Phase 1 only
  * warns so the empty-shell window can still open (D-22).
  */
-export async function resolveAndPersistPaths(userDataDir: string): Promise<AppConfigV1> {
-  const [uv, node, pnpm, python3, claude] = await Promise.all([
+export async function resolveAndPersistPaths(userDataDir: string): Promise<AppConfigV2> {
+  const [uv, node, pnpm, python3, claude, libreoffice] = await Promise.all([
     resolveBin('uv'),
     resolveBin('node'),
     resolveBin('pnpm'),
     resolveBin('python3'),
     resolveBin('claude'),
+    resolveBin('libreoffice'),
   ]);
 
-  const paths: ResolvedPaths = { uv, node, pnpm, python3, claude };
+  const playwrightChromium = uv ? await probePlaywrightChromium(uv) : null;
+  const paths: ResolvedPathsV2 = {
+    uv,
+    node,
+    pnpm,
+    python3,
+    claude,
+    libreoffice: libreoffice,
+    playwrightChromium: playwrightChromium,
+  };
 
   if (paths.uv === null) {
     console.warn('[bootstrap] missing required tool: uv');
@@ -263,13 +348,20 @@ export async function resolveAndPersistPaths(userDataDir: string): Promise<AppCo
   if (paths.node === null) {
     console.warn('[bootstrap] missing required tool: node');
   }
+  if (paths.libreoffice === null) {
+    console.warn('[bootstrap] optional tool missing: libreoffice');
+  }
 
-  const config: AppConfigV1 = {
-    version: 1,
+  const existing = loadConfigV2(userDataDir);
+  const ui: UiSlice = existing?.ui ?? { workspaceSplit: 0.38 };
+
+  const config: AppConfigV2 = {
+    version: 2,
     paths,
+    ui,
     resolvedAt: new Date().toISOString(),
   };
 
-  await saveConfig(userDataDir, config);
+  await saveConfigV2(userDataDir, config);
   return config;
 }
