@@ -19,6 +19,7 @@ See: `.planning/PROJECT.md` (updated 2026-04-26)
 | 2 — Transport Backbone | ✓ Complete | 9/9 | 100% |
 | 3 — First End-to-End Path | ◆ Executed (uncommitted final slice) | 8/8 | 100% |
 | 3.5 — Design Fidelity Sweep | ◆ Executed (uncommitted) | 3/3 | 100% |
+| 3.6 — Design Fidelity (Other Pages) | ○ Ready to execute | 0/3 | 0% |
 | 4 — Streaming + Tweaks + Open + Export | ○ Not started | 0/0 | 0% |
 
 **Overall:** 15/50 requirements verified · ████░░░░░░ 30%
@@ -63,12 +64,23 @@ See: `.planning/PROJECT.md` (updated 2026-04-26)
 
 1. Commit the Phase 3.5 working-tree changes and summaries.
 2. Decide whether to clean up the remaining untracked repo-local workflow directories (`.codex/`, `.cursor/`, `.rtk/`, `dist/`) before the next execution slice.
-3. Start Phase 4 planning/execution once the design-fidelity sweep is committed.
+3. Run `/gsd-discuss-phase 3.6` then `/gsd-plan-phase 3.6` to extend the design-fidelity sweep to the new-presentation and viewer pages.
+4. Start Phase 4 planning/execution after Phase 3.6 verifies.
+
+**Current Phase:** 3.6
+**Next recommended run:** `/gsd-plan-phase 3.6`
 
 Wave 1 completed on 2026-04-27 with Plans `03-01`, `03-02`, and `03-03`.
 Wave 2 completed on 2026-04-27 with Plans `03-04`, `03-05`, and `03-06`.
 Wave 3 completed in the working tree on 2026-04-27 with Plans `03-07` and `03-08`.
 Verification note: production packaging was validated with `pnpm package`, which is the real Forge/Vite build path in this repository.
+
+## Accumulated Context
+
+### Roadmap Evolution
+
+- Phase 3.5 inserted (2026-04-27) after Phase 3 — design fidelity sweep, gallery surface (URGENT).
+- Phase 3.6 inserted (2026-04-27) after Phase 3.5 — extend design fidelity to new-presentation composer and viewer/workspace pages (URGENT).
 
 ## Outstanding Defects (recorded, not blocking)
 
@@ -93,3 +105,4 @@ Phase 2 also surfaced and fixed two real defects during UAT: preload `.cjs` exte
 *Phase 3 execution: 2026-04-27 (Wave 3 complete in working tree: 03-07 gallery, 03-08 workspace/composer/viewer; local lint/typecheck/package passed; final git commit pending usage-limit reset)*
 *Phase 3.5 inserted: 2026-04-27 (design-fidelity sweep — 14 amendments D-71..D-84 drafted in 03.5-CONTEXT.md; targets paper interior, editorial gallery, composer masthead, light-glass chat, display-font utilities, local font bundling)*
 *Phase 3.5 execution: 2026-04-27 (03.5-01 local fonts + paper shell, 03.5-02 editorial gallery + regression banner, 03.5-03 composer masthead + chat glass; lint/typecheck/package passed after sandboxed package retry)*
+*Phase 3.6 inserted: 2026-04-27 (extend design fidelity to other pages — new-presentation composer + viewer/workspace; scope confirmed in `/gsd-discuss-phase 3.6`)*
