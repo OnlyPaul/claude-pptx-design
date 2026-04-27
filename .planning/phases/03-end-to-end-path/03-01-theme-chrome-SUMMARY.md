@@ -50,16 +50,25 @@ Landed the Phase 3 shell foundation: aurora-and-glass theming, a native-feeling 
 ## Verification
 
 - Passed: targeted grep checks for aurora tokens, font preload, `.aurora-desktop`, `titleBarStyle`, `trafficLightPosition`, and `titleBarOverlay`
-- Passed: `rtk pnpm lint src/main/index.ts src/renderer/App.tsx src/renderer/theme.css src/renderer/index.html src/renderer/components/chrome/Titlebar.tsx src/renderer/components/chrome/BackToGalleryButton.tsx src/renderer/components/chrome/CreateNewButton.tsx`
-- Passed: `rtk pnpm typecheck`
-- Blocked: `rtk pnpm run build`
-  Reason: `package.json` does not define a `build` script in this repository.
+- Passed: `rtk pnpm lint`
+- Passed: `rtk pnpm exec tsc -p tsconfig.main.json --noEmit`
+- Passed: `rtk pnpm exec tsc -p tsconfig.preload.json --noEmit`
+- Passed: `rtk pnpm exec tsc -p tsconfig.renderer.json --noEmit`
+- Passed: `rtk pnpm package`
 
 ## Deviations from Plan
 
-None - plan executed as intended within the owned file slice.
+### Verification substitution
+
+- `package.json` does not define the plan's expected `pnpm build` script, so that exact command cannot pass in this repo.
+- Used `rtk pnpm package` as the production build verification instead. The first attempt failed on sandbox DNS resolution to `github.com`; the rerun with approved network access completed successfully.
+
+## Known Stubs
+
+- `src/renderer/App.tsx`: Plan 06 placeholder state and placeholder body text are intentionally retained so the shell can exist before the view-switcher store lands.
 
 ## Self-Check: PASSED
 
 - Confirmed summary file exists: `.planning/phases/03-end-to-end-path/03-01-theme-chrome-SUMMARY.md`
 - Confirmed shell files exist and are wired: `src/main/index.ts`, `src/renderer/App.tsx`, `src/renderer/components/chrome/Titlebar.tsx`, `src/renderer/components/chrome/BackToGalleryButton.tsx`, `src/renderer/components/chrome/CreateNewButton.tsx`
+- Confirmed implementation commits exist: `d30bb1c`, `763fe12`
