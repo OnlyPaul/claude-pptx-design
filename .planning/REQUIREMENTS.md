@@ -17,24 +17,24 @@ Requirements for the initial release. Each maps to a roadmap phase (filled in by
 
 ### Agent Transport (ACP)
 
-- [ ] **ACP-01**: Electron main spawns `@agentclientprotocol/claude-agent-acp` (bin: `claude-agent-acp`) as a child process and bridges JSON-RPC stdio to the renderer via Electron IPC
-- [ ] **ACP-02**: One ACP session per active deck; lifecycle owned by main, never by the renderer
-- [ ] **ACP-03**: App does not fork, patch, or wrap Claude Code — `.claude/skills/`, `.claude/settings.json` permissions, `.claude/agents/*`, and slash commands all behave identically to terminal `claude`
-- [ ] **ACP-04**: App inherits the user's existing Claude Code / ACP adapter auth; first run diagnoses missing auth (capturing ACP child stderr) and surfaces a typed error UI explaining how to fix it — never a generic "Agent disconnected"
-- [ ] **ACP-05**: If the ACP child crashes mid-session, main auto-respawns it (capped: 1 retry within 30s), restores deck-context handoff, and surfaces a banner in the chat pane explaining the crash + recovery
-- [ ] **ACP-06**: Main drains ACP stdout as fast as it arrives (bounded queue, drop-oldest for non-essential telemetry) to avoid stdio deadlock when the renderer is slow during large deck generation *(prevention for Pitfall #1)*
+- [x] **ACP-01**: Electron main spawns `@agentclientprotocol/claude-agent-acp` (bin: `claude-agent-acp`) as a child process and bridges JSON-RPC stdio to the renderer via Electron IPC
+- [x] **ACP-02**: One ACP session per active deck; lifecycle owned by main, never by the renderer
+- [x] **ACP-03**: App does not fork, patch, or wrap Claude Code — `.claude/skills/`, `.claude/settings.json` permissions, `.claude/agents/*`, and slash commands all behave identically to terminal `claude`
+- [x] **ACP-04**: App inherits the user's existing Claude Code / ACP adapter auth; first run diagnoses missing auth (capturing ACP child stderr) and surfaces a typed error UI explaining how to fix it — never a generic "Agent disconnected"
+- [x] **ACP-05**: If the ACP child crashes mid-session, main auto-respawns it (capped: 1 retry within 30s), restores deck-context handoff, and surfaces a banner in the chat pane explaining the crash + recovery
+- [x] **ACP-06**: Main drains ACP stdout as fast as it arrives (bounded queue, drop-oldest for non-essential telemetry) to avoid stdio deadlock when the renderer is slow during large deck generation *(prevention for Pitfall #1)*
 
 ### Viewer Transport (Local HTTP + Live Reload)
 
-- [ ] **VIEWER-01**: Slides are served via a localhost-only HTTP server (random port, bound to `127.0.0.1:0`) spawned by Electron main, rooted at `output/`, to avoid `file://` CORS issues with fonts, ES modules, and `fetch`
-- [ ] **VIEWER-02**: A chokidar file watcher on `output/<slug>/` pushes change events over WebSocket (`ws`) to the viewer iframe to drive live reload
+- [x] **VIEWER-01**: Slides are served via a localhost-only HTTP server (random port, bound to `127.0.0.1:0`) spawned by Electron main, rooted at `output/`, to avoid `file://` CORS issues with fonts, ES modules, and `fetch`
+- [x] **VIEWER-02**: A chokidar file watcher on `output/<slug>/` pushes change events over WebSocket (`ws`) to the viewer iframe to drive live reload
 - [ ] **VIEWER-03**: When the viewer loads but no deck file exists yet (e.g., new deck mid-generation), the right pane shows an empty/loading state — not a blank pane
 - [ ] **VIEWER-04**: When the deck HTML fails to load in the iframe (404, malformed HTML, server error), the viewer shows an error state with the failing path and a Reload action
 
 ### Live Reload UX
 
-- [ ] **LIVE-01**: When the agent writes/modifies `output/<slug>/presentation.html` (or its sibling `deck-stage.js`), the viewer auto-reloads within ~1 second of the *settled* file write — using a 300–500ms debounce window to coalesce the agent's typical "12 files in 800ms" burst and avoid mid-write reload thrashing
-- [ ] **LIVE-02**: Selecting a slide in the viewer's slide picker scrolls/cues the embedded deck to that slide; current slide index is restored after auto-reload
+- [x] **LIVE-01**: When the agent writes/modifies `output/<slug>/presentation.html` (or its sibling `deck-stage.js`), the viewer auto-reloads within ~1 second of the *settled* file write — using a 300–500ms debounce window to coalesce the agent's typical "12 files in 800ms" burst and avoid mid-write reload thrashing
+- [x] **LIVE-02**: Selecting a slide in the viewer's slide picker scrolls/cues the embedded deck to that slide; current slide index is restored after auto-reload
 - [ ] **ITERATE-01**: User can iterate on the deck conversationally in the same window — no terminal, no manual reload, no window swap
 
 ### Gallery + New Deck
@@ -60,8 +60,8 @@ Requirements for the initial release. Each maps to a roadmap phase (filled in by
 
 - [ ] **OPEN-01**: Opening an existing deck from the gallery starts a *fresh* ACP session and sends a deck-context handoff (workspace root, deck path, known artifacts, instruction to inspect the existing deck before editing) as the first message
 - [ ] **OPEN-02**: When a deck is reopened, the persisted per-deck transcript is displayed in the chat pane for continuity, even though the underlying ACP session is fresh *(transcript storage format and location are defined in plan-phase 4 — default proposal: `output/<slug>/.transcript.json`)*
-- [ ] **SESSION-01**: Idle ACP sessions are kept warm for a short TTL (~120s) after navigating to gallery, then shut down cleanly; warm sessions skip cold-start latency on re-open
-- [ ] **SESSION-02**: Active generation, verification, or export is never killed silently — TTL teardown defers until `ActivityState.isIdle()` returns true; UI may show a "finishing up…" banner during this window
+- [x] **SESSION-01**: Idle ACP sessions are kept warm for a short TTL (~120s) after navigating to gallery, then shut down cleanly; warm sessions skip cold-start latency on re-open
+- [x] **SESSION-02**: Active generation, verification, or export is never killed silently — TTL teardown defers until `ActivityState.isIdle()` returns true; UI may show a "finishing up…" banner during this window
 - [ ] **SESSION-03**: A cold-start latency indicator ("Spawning agent…") appears for the first ~2 seconds when an ACP session is being created
 - [ ] **SESSION-04**: Gallery deck cards show a "warm" badge if their session is alive in the warm-idle window
 
@@ -152,18 +152,18 @@ Explicitly excluded. Documented to prevent scope creep.
 | BOOT-06 | Phase 1 | Pending |
 | BOOT-07 | Phase 1 | Pending |
 | SHELL-01 | Phase 1 | Pending |
-| ACP-01 | Phase 2 | Pending |
-| ACP-02 | Phase 2 | Pending |
-| ACP-03 | Phase 2 | Pending |
-| ACP-04 | Phase 2 | Pending |
-| ACP-05 | Phase 2 | Pending |
-| ACP-06 | Phase 2 | Pending |
-| VIEWER-01 | Phase 2 | Pending |
-| VIEWER-02 | Phase 2 | Pending |
-| LIVE-01 | Phase 2 | Pending |
-| LIVE-02 | Phase 2 | Pending |
-| SESSION-01 | Phase 2 | Pending |
-| SESSION-02 | Phase 2 | Pending |
+| ACP-01 | Phase 2 | Verified |
+| ACP-02 | Phase 2 | Verified |
+| ACP-03 | Phase 2 | Verified |
+| ACP-04 | Phase 2 | Verified |
+| ACP-05 | Phase 2 | Verified |
+| ACP-06 | Phase 2 | Verified |
+| VIEWER-01 | Phase 2 | Verified |
+| VIEWER-02 | Phase 2 | Verified |
+| LIVE-01 | Phase 2 | Verified |
+| LIVE-02 | Phase 2 | Verified |
+| SESSION-01 | Phase 2 | Verified |
+| SESSION-02 | Phase 2 | Verified |
 | BOOT-01 | Phase 3 | Pending |
 | BOOT-02 | Phase 3 | Pending |
 | BOOT-03 | Phase 3 | Pending |

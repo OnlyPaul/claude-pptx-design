@@ -66,7 +66,7 @@
 
 ---
 
-## Phase 2: Transport Backbone — ACP + localhost server + live reload + sessions
+## Phase 2: Transport Backbone — ACP + localhost server + live reload + sessions ✓ Complete (2026-04-27)
 
 **Goal:** All non-UI infrastructure is in place and verifiable through a stub renderer. Protocol surprises in ACP, file watching, or stdio framing must be flushed out here.
 

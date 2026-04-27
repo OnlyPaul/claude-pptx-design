@@ -9,19 +9,19 @@ See: `.planning/PROJECT.md` (updated 2026-04-26)
 
 **Core value:** A user can install the app, complete a guided dependency bootstrap, and ship a finished deck (HTML + PPTX) without ever touching a terminal — with no quality regression vs. the current `/deck` CLI workflow.
 
-**Current focus:** Phase 2 — Transport Backbone — Wave 3 merged, awaiting verification via `/gsd-execute-phase 2`
+**Current focus:** Phase 2 complete (2026-04-27) — ready to start Phase 3 (First End-to-End Path) via `/gsd-discuss-phase 3` or `/gsd-plan-phase 3`
 
 ## Milestone — v1
 
 | Phase | Status | Plans | Progress |
 |-------|--------|-------|----------|
 | 1 — Foundation | ✓ Complete | 4/4 | 100% |
-| 2 — Transport Backbone | ◆ Verifying | 8/8 | 100% |
+| 2 — Transport Backbone | ✓ Complete | 9/9 | 100% |
 | 3 — First End-to-End Path | ○ Not started | 0/0 | 0% |
 | 4 — Streaming + Tweaks + Open + Export | ○ Not started | 0/0 | 0% |
 
-**Overall:** 3/50 requirements verified · █░░░░░░░░░ 6%
-*(BOOT-06, BOOT-07, SHELL-01 covered by Phase 1)*
+**Overall:** 15/50 requirements verified · ███░░░░░░░ 30%
+*(Phase 1: BOOT-06, BOOT-07, SHELL-01 · Phase 2: ACP-01..06, SESSION-01..02, VIEWER-01..02, LIVE-01..02)*
 
 ## Active Configuration
 
@@ -60,7 +60,14 @@ See: `.planning/PROJECT.md` (updated 2026-04-26)
 
 ## Next Step
 
-Phase 2 planned (8 plans across 3 waves; 2 plan-checker iterations to clear 4 blockers + 6 warnings). Run `/gsd-execute-phase 2` to execute Transport Backbone.
+Phase 2 complete — all 12 REQ-IDs verified, all 5 success criteria behaviorally confirmed via stub renderer. Run `/gsd-discuss-phase 3` to start Phase 3 (First End-to-End Path) discussion, or `/gsd-plan-phase 3` to skip discussion.
+
+## Outstanding Defects (recorded, not blocking)
+
+- **DEF-01 (Phase 2)** — SC#2 crash-loop emits both `crash-loop` AND `spawn-failed` for one root cause (race between kill #2 and respawn from kill #1). See `02-HUMAN-UAT.md`. Triage to Phase 4 polish.
+- **DEF-02 (Phase 2)** — `release` while ActivityState is `TOOL_PENDING` logs `WARN invalid state transition: TOOL_PENDING -> TTL_PENDING (rejected)`. Behavior is correct (release deferred until idle), only the log is misleading. Triage to Phase 4 polish.
+
+Phase 2 also surfaced and fixed two real defects during UAT: preload `.cjs` extension silently rejected by sandboxed Electron 41 (now `.js`); React 19 selector `getSnapshot` instability (now stable `EMPTY_LOG` ref).
 
 ---
 *State initialized: 2026-04-26*
@@ -69,3 +76,4 @@ Phase 2 planned (8 plans across 3 waves; 2 plan-checker iterations to clear 4 bl
 *Phase 2 context: 2026-04-26 (auto mode)*
 *Phase 2 research: 2026-04-26 (ACP package source-verified)*
 *Phase 2 planned: 2026-04-27 (8 plans, verification passed iteration 2/3)*
+*Phase 2 executed: 2026-04-27 (3 waves + 02-09 harness gap-closure; 5/5 SCs UAT-verified; 2 minor defects recorded)*

@@ -170,4 +170,10 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-04-26 after initialization*
+
+## Phase Completion Log
+
+- **Phase 1 (Foundation)** complete 2026-04-26 — uv migration + Electron scaffold; Vite/Forge/Biome/pnpm toolchain locked. Validated REQ-IDs: BOOT-06, BOOT-07, SHELL-01.
+- **Phase 2 (Transport Backbone)** complete 2026-04-27 — ACP transport, localhost HTTP server, file watcher with 800ms debounce, session lifecycle with TTL deferred-teardown, IPC + typed preload + Zustand stores all wired through a stub renderer. Validated REQ-IDs: ACP-01..06, SESSION-01..02, VIEWER-01..02, LIVE-01..02 (12). All 5 success criteria UAT-confirmed against live Electron + ACP child. Two minor defects recorded (DEF-01 crash-loop double-classification, DEF-02 release-while-tool-pending log clarity) — triaged to Phase 4 polish; do not block Phase 3.
+
+*Last updated: 2026-04-27 after Phase 2 completion*
