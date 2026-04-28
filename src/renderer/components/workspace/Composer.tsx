@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactElement } from 'react';
 import { useAppShellStore } from '../../store/app-shell';
 import { useWorkspaceStore } from '../../store/workspace-store';
+import { ComposerBackChip } from './ComposerBackChip';
 import { ComposerMasthead } from './ComposerMasthead';
+import { ComposerStarters } from './ComposerStarters';
 
 const STOP_WORDS = new Set([
   'a',
@@ -87,7 +89,9 @@ export function Composer(): ReactElement {
   const includeSpeakerNotes = activeSlug
     ? (includesSpeakerNotesBySlug[activeSlug] ?? false)
     : draftSpeakerNotes;
-  const placeholder = isFirstMessage ? 'Describe your deck…' : 'Reply to the agent…';
+  const placeholder = isFirstMessage
+    ? 'A 10-slide pitch about analytics, brand-aware, exec audience…'
+    : 'Reply to the agent…';
   const preview = useMemo(
     () => commandPreview(draft, includeSpeakerNotes),
     [draft, includeSpeakerNotes],
@@ -96,6 +100,14 @@ export function Composer(): ReactElement {
   useEffect(() => {
     textareaRef.current?.focus();
   }, []);
+
+  function setIncludeSpeakerNotes(on: boolean): void {
+    if (activeSlug) {
+      setSpeakerNotes(activeSlug, on);
+    } else {
+      setDraftSpeakerNotes(on);
+    }
+  }
 
   async function submit(): Promise<void> {
     const trimmed = draft.trim();
@@ -153,23 +165,273 @@ export function Composer(): ReactElement {
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>): void {
-    if (event.key !== 'Enter' || event.shiftKey || event.metaKey || event.ctrlKey) return;
+    if (event.key !== 'Enter') return;
+    if (event.shiftKey) return; // Shift+Enter = newline
+    // Plain Enter, Cmd+Enter, and Ctrl+Enter all submit (D-88)
     event.preventDefault();
     void submit();
   }
 
+  if (isFirstMessage) {
+    return (
+      <div
+        style={{
+          position: 'relative',
+          display: 'flex',
+          flexDirection: 'column',
+          flex: 1,
+          minHeight: 0,
+        }}
+      >
+        <div style={{ padding: '20px 28px' }}>
+          <ComposerBackChip onClick={() => useAppShellStore.getState().goToGallery()} />
+        </div>
+        <div
+          style={{
+            flex: 1,
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'center',
+            padding: '0 64px 80px',
+            maxWidth: 920,
+            margin: '0 auto',
+            width: '100%',
+            boxSizing: 'border-box',
+          }}
+        >
+          <ComposerMasthead />
+
+          <div
+            className="glass-strong fade-up"
+            style={{
+              padding: 4,
+              borderRadius: 16,
+              animationDelay: '180ms',
+              background: 'rgba(255,255,255,0.78)',
+              border: '0.5px solid rgba(255,255,255,0.85)',
+              boxShadow:
+                '0 1px 0 rgba(255,255,255,0.8) inset, 0 0 0 0.5px rgba(14,17,25,0.08), 0 12px 40px rgba(14,17,25,0.10), 0 2px 8px rgba(14,17,25,0.06)',
+              backdropFilter: 'blur(24px) saturate(1.7)',
+              WebkitBackdropFilter: 'blur(24px) saturate(1.7)',
+            }}
+          >
+            <div style={{ position: 'relative', padding: '20px 22px 14px' }}>
+              <textarea
+                ref={textareaRef}
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                onKeyDown={onKeyDown}
+                disabled={isSending}
+                placeholder={placeholder}
+                rows={3}
+                style={{
+                  width: '100%',
+                  border: 'none',
+                  outline: 'none',
+                  resize: 'none',
+                  background: 'transparent',
+                  font: '400 18px/1.5 var(--sans-font)',
+                  color: 'var(--ink)',
+                  minHeight: 84,
+                  boxSizing: 'border-box',
+                }}
+              />
+            </div>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+                padding: '10px 14px',
+                borderTop: '0.5px solid var(--rule)',
+                background: 'rgba(245,246,249,0.6)',
+                borderRadius: '0 0 14px 14px',
+              }}
+            >
+              {/* Speaker-notes 2-state pill toggle (D-86) */}
+              <div
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 4,
+                  padding: '3px 4px 3px 10px',
+                  borderRadius: 999,
+                  border: '0.5px solid var(--rule)',
+                  background: 'rgba(14,17,25,0.02)',
+                  fontSize: 12,
+                }}
+              >
+                <span style={{ color: 'var(--muted)', fontWeight: 500 }}>Speaker notes</span>
+                {(['off', 'on'] as const).map((id) => {
+                  const active = (includeSpeakerNotes ? 'on' : 'off') === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => setIncludeSpeakerNotes(id === 'on')}
+                      style={{
+                        border: 0,
+                        padding: '4px 9px',
+                        borderRadius: 999,
+                        background: active ? 'var(--ink)' : 'transparent',
+                        color: active ? '#fff' : 'var(--muted)',
+                        font: '500 11px var(--sans-font)',
+                        cursor: 'pointer',
+                        transition: 'background 140ms ease, color 140ms ease',
+                      }}
+                    >
+                      {id === 'on' ? 'On' : 'Off'}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Attach design system — disabled stub (D-93) */}
+              <button
+                type="button"
+                disabled
+                title="Coming in a later phase"
+                style={{
+                  border: '0.5px dashed var(--rule-strong)',
+                  background: 'rgba(110,138,255,0.06)',
+                  color: 'var(--accent-deep)',
+                  borderRadius: 999,
+                  padding: '6px 11px',
+                  font: '500 11.5px var(--sans-font)',
+                  cursor: 'not-allowed',
+                  opacity: 0.6,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                }}
+              >
+                <svg
+                  width="12"
+                  height="12"
+                  viewBox="0 0 12 12"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={1.5}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <title>sparkle</title>
+                  <path d="M6 1.5L7 5l3.5 1L7 7l-1 3.5L5 7 1.5 6 5 5z" />
+                </svg>
+                Attach design system
+              </button>
+
+              <span style={{ flex: 1 }} />
+
+              {/* ⌘↵ hint (D-88) */}
+              <span
+                style={{
+                  font: '11px var(--mono-font)',
+                  color: 'var(--muted-soft)',
+                  marginRight: 8,
+                }}
+              >
+                ⌘↵
+              </span>
+
+              {/* Submit button — Start on first message, Send afterwards (D-89) */}
+              <button
+                type="button"
+                onClick={() => void submit()}
+                disabled={isSending || !draft.trim()}
+                style={{
+                  border: 0,
+                  borderRadius: 999,
+                  padding: '10px 16px',
+                  font: '600 13px/1 var(--sans-font)',
+                  color: '#fff',
+                  background:
+                    !draft.trim() || isSending ? 'var(--muted-soft)' : 'var(--accent-deep)',
+                  cursor: !draft.trim() || isSending ? 'not-allowed' : 'pointer',
+                }}
+              >
+                {isFirstMessage ? 'Start' : 'Send'}
+              </button>
+            </div>
+          </div>
+
+          {/* Command preview — separate chip BELOW card (D-87) */}
+          <div
+            className="fade-up"
+            style={{
+              marginTop: 14,
+              display: 'flex',
+              alignItems: 'center',
+              gap: 10,
+              fontSize: 12,
+              color: 'var(--muted)',
+              animationDelay: '240ms',
+            }}
+          >
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 14 14"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={1.5}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+              style={{ color: 'var(--muted)', flexShrink: 0 }}
+            >
+              <title>terminal</title>
+              <rect x="1.5" y="2.5" width="11" height="9" rx="1" />
+              <path d="M3.5 5.5l2 1.5-2 1.5" />
+              <path d="M7 9h3" />
+            </svg>
+            <span>First message to Claude Code:</span>
+            <code
+              style={{
+                fontFamily: 'var(--mono-font)',
+                fontSize: 12,
+                padding: '3px 9px',
+                borderRadius: 6,
+                background: 'rgba(14,17,25,0.05)',
+                color: 'var(--ink-soft)',
+                border: '0.5px solid var(--rule)',
+                maxWidth: 600,
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {preview}
+            </code>
+          </div>
+
+          {error && (
+            <div style={{ marginTop: 12, color: 'var(--err)', fontSize: 13 }}>{error}</div>
+          )}
+
+          <ComposerStarters
+            onPick={(label) => {
+              setDraft(label);
+              textareaRef.current?.focus();
+            }}
+          />
+        </div>
+      </div>
+    );
+  }
+
+  // Streaming-flow shape (isFirstMessage === false) — preserved unchanged per D-104.
   return (
     <div
       style={{
         display: 'flex',
         flexDirection: 'column',
-        flex: isFirstMessage ? 1 : undefined,
       }}
     >
-      {isFirstMessage ? <ComposerMasthead /> : null}
       <div
         style={{
-          borderTop: isFirstMessage ? 0 : '1px solid var(--rule)',
+          borderTop: '1px solid var(--rule)',
           padding: 16,
           background: 'rgba(245, 246, 249, 0.92)',
         }}
@@ -223,13 +485,7 @@ export function Composer(): ReactElement {
               <input
                 type="checkbox"
                 checked={includeSpeakerNotes}
-                onChange={(event) => {
-                  if (activeSlug) {
-                    setSpeakerNotes(activeSlug, event.target.checked);
-                  } else {
-                    setDraftSpeakerNotes(event.target.checked);
-                  }
-                }}
+                onChange={(event) => setIncludeSpeakerNotes(event.target.checked)}
               />
               Include speaker notes
             </label>
@@ -258,11 +514,12 @@ export function Composer(): ReactElement {
                 padding: '10px 16px',
                 font: '600 13px/1 var(--sans-font)',
                 color: '#fff',
-                background: !draft.trim() || isSending ? 'var(--muted-soft)' : 'var(--accent-deep)',
+                background:
+                  !draft.trim() || isSending ? 'var(--muted-soft)' : 'var(--accent-deep)',
                 cursor: !draft.trim() || isSending ? 'not-allowed' : 'pointer',
               }}
             >
-              Send
+              {isFirstMessage ? 'Start' : 'Send'}
             </button>
           </div>
         </div>
