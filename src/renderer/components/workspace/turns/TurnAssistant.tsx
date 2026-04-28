@@ -1,5 +1,6 @@
 import type { KeyboardEvent, MouseEvent, ReactElement } from 'react';
 import { renderMarkdown } from '../../../lib/markdown';
+import { CopyMessageButton } from '../CopyMessageButton';
 import type { Turn } from './types';
 
 export function TurnAssistant({
@@ -30,12 +31,14 @@ export function TurnAssistant({
   return (
     <div
       style={{
+        position: 'relative',
         margin: 0,
         maxWidth: '92%',
         color: 'var(--ink)',
         font: '400 14px/1.65 var(--sans-font)',
       }}
     >
+      <CopyMessageButton text={turn.text} />
       {/* biome-ignore lint/a11y/useSemanticElements: the markdown root delegates copy clicks from nested code fences, not a single button action. */}
       <div
         role="button"

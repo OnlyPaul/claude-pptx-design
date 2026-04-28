@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import type { AcpChunkPayload, AcpCrashPayload, AcpErrorPayload } from '../../../preload/index';
 import { useSessionStatusStore } from '../../store/session-status-store';
+import { useViewerStore } from '../../store/viewer-store';
 import { JumpToLatestPill } from './JumpToLatestPill';
 import { TurnAssistant } from './turns/TurnAssistant';
 import { TurnSystem } from './turns/TurnSystem';
@@ -170,6 +171,7 @@ export function Chat({ slug }: ChatProps): ReactElement {
   const cancelRequested = useSessionStatusStore((state) =>
     slug ? (state.cancelRequestedBySlug[slug] ?? false) : false,
   );
+  const requestDeckNavigation = useViewerStore((state) => state.requestDeckNavigation);
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const isAtBottomRef = useRef(true);
   const scrollFrameRef = useRef<number | null>(null);
@@ -349,7 +351,17 @@ export function Chat({ slug }: ChatProps): ReactElement {
           case 'assistant':
             return <TurnAssistant key={turn.id} turn={turn} cancelRequested={cancelRequested} />;
           case 'tool':
-            return <TurnTool key={turn.id} turn={turn} cancelRequested={cancelRequested} />;
+            return (
+              <TurnTool
+                key={turn.id}
+                turn={turn}
+                cancelRequested={cancelRequested}
+                onJumpToDeck={(target) => {
+                  if (!slug) return;
+                  requestDeckNavigation(slug, target);
+                }}
+              />
+            );
           case 'system':
             return <TurnSystem key={turn.id} turn={turn} />;
           default:

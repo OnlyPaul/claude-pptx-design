@@ -1,10 +1,12 @@
 import type { ReactElement } from 'react';
+import { CopyMessageButton } from '../CopyMessageButton';
 import type { Turn } from './types';
 
 export function TurnUser({ turn }: { turn: Extract<Turn, { kind: 'user' }> }): ReactElement {
   return (
     <div
       style={{
+        position: 'relative',
         alignSelf: 'flex-end',
         maxWidth: '85%',
         padding: '10px 14px',
@@ -16,6 +18,7 @@ export function TurnUser({ turn }: { turn: Extract<Turn, { kind: 'user' }> }): R
         boxShadow: '0 1px 0 rgba(255,255,255,0.08) inset, 0 1px 2px rgba(0,0,0,0.12)',
       }}
     >
+      <CopyMessageButton text={turn.text} />
       {turn.text}
     </div>
   );

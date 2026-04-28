@@ -34,6 +34,9 @@ export function Viewer({ slug }: ViewerProps): ReactElement {
   const currentPort = useViewerStore((state) => state.currentPort);
   const setPort = useViewerStore((state) => state.setPort);
   const setSlidePagerState = useViewerStore((state) => state.setSlidePagerState);
+  const deckNavigation = useViewerStore((state) =>
+    slug ? state.deckNavigationBySlug[slug] : undefined,
+  );
   const viewerStateBySlug = useWorkspaceStore((state) => state.viewerStateBySlug);
   const viewerLastErrorPathBySlug = useWorkspaceStore((state) => state.viewerLastErrorPathBySlug);
   const setViewerState = useWorkspaceStore((state) => state.setViewerState);
@@ -119,8 +122,8 @@ export function Viewer({ slug }: ViewerProps): ReactElement {
   // D-100 — postMessage bridge listener. Pin source AND origin to reject
   // any other message (Pitfall 3, T-03.6-07). The bridge <script> is injected
   // by src/main/http-server.ts into served *.html responses.
-  useEffect(() => {
-    const onMessage = (e: MessageEvent): void => {
+	  useEffect(() => {
+	    const onMessage = (e: MessageEvent): void => {
       if (!iframeRef.current) return;
       if (e.source !== iframeRef.current.contentWindow) return;
       if (!currentPort) return;
@@ -133,7 +136,27 @@ export function Viewer({ slug }: ViewerProps): ReactElement {
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
-  }, [currentPort, setSlidePagerState, slug]);
+	  }, [currentPort, setSlidePagerState, slug]);
+
+  useEffect(() => {
+    if (!deckNavigation || !currentPort) return;
+    const targetWindow = iframeRef.current?.contentWindow;
+    if (!targetWindow) return;
+    const targetOrigin = `http://127.0.0.1:${currentPort}`;
+    if (typeof deckNavigation.label === 'string') {
+      targetWindow.postMessage(
+        { type: 'deck-stage:navigate', label: deckNavigation.label },
+        targetOrigin,
+      );
+      return;
+    }
+    if (typeof deckNavigation.index === 'number') {
+      targetWindow.postMessage(
+        { type: 'deck-stage:navigate', index: deckNavigation.index },
+        targetOrigin,
+      );
+    }
+  }, [currentPort, deckNavigation]);
 
   useEffect(() => {
     clearWatchdog();
