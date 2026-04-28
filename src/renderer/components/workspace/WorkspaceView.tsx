@@ -62,7 +62,7 @@ export function WorkspaceView(): ReactElement {
 
   useGlobalShortcuts({
     newDeck: () => useAppShellStore.getState().setView('fresh'),
-    toggleChatCollapsed: () => useWorkspaceStore.getState().toggleChatCollapsed(),
+    backToGallery: () => useAppShellStore.getState().setView('gallery'),
     flashSettingsTooltip: () => useWorkspaceStore.getState().flashSettingsTooltip(),
     toggleFullscreen: () => {
       void (window.electronAPI as typeof window.electronAPI & {

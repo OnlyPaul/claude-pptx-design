@@ -19,7 +19,7 @@ export function isViewerFocused(viewerEl: HTMLElement | null): boolean {
 
 export interface KeyboardCallbacks {
   newDeck: () => void;
-  toggleChatCollapsed: () => void;
+  backToGallery: () => void;
   flashSettingsTooltip: () => void;
   toggleFullscreen: () => void;
   exitFullscreen: () => void;
@@ -49,7 +49,7 @@ export function useGlobalShortcuts(cb: KeyboardCallbacks): void {
       if (meta && (e.key === 'b' || e.key === 'B')) {
         if (inInput) return;
         e.preventDefault();
-        cb.toggleChatCollapsed();
+        cb.backToGallery();
         return;
       }
 
