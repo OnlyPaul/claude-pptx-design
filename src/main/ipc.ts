@@ -104,6 +104,7 @@ export const CHANNELS = {
   transcriptWrite: 'transcript:write',
   openExisting: 'workspace:open-existing',
   tweaksSetKeys: 'tweaks:set-keys',
+  fileReveal: 'file:reveal',
   exportReveal: 'export:reveal',
   keyboardFullscreen: 'keyboard:fullscreen',
   serverGetPort: 'server:get-port',
@@ -155,6 +156,7 @@ export interface IpcDeps {
     slug: string,
   ) => Promise<{ ok: boolean; transcript: TranscriptSnapshot | null; handoff?: string }>;
   tweaksSetKeys?: (slug: string, edits: Record<string, unknown>) => Promise<{ ok: boolean }>;
+  fileReveal?: (absPath: string) => Promise<{ ok: boolean }>;
   exportReveal?: (absPath: string) => Promise<{ ok: boolean }>;
   keyboardFullscreen?: (action: 'toggle' | 'exit') => Promise<{ ok: boolean; fullScreen?: boolean }>;
   bootstrapProbe?: () => Promise<BootstrapStatusPayload>;
@@ -214,6 +216,10 @@ export function registerIpc(deps: IpcDeps): void {
   });
   ipcMain.handle(CHANNELS.tweaksSetKeys, async (_e, slug: string, edits: Record<string, unknown>) => {
     if (deps.tweaksSetKeys) return deps.tweaksSetKeys(slug, edits);
+    return { ok: false };
+  });
+  ipcMain.handle(CHANNELS.fileReveal, async (_e, absPath: string) => {
+    if (deps.fileReveal) return deps.fileReveal(absPath);
     return { ok: false };
   });
   ipcMain.handle(CHANNELS.exportReveal, async (_e, absPath: string) => {

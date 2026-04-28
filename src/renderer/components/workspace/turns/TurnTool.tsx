@@ -94,18 +94,19 @@ export function TurnTool({
     cancelRequested && (turn.status === 'pending' || turn.status === 'in_progress');
   const paths = locationPaths(turn);
   const deckPath = paths.find((path) => /output\/[^/]+\/presentation\.html$/.test(path));
+  const nonDeckPath = paths.find((path) => path !== deckPath);
 
   function onClick(): void {
     if (turn.toolKind !== 'edit') return;
     if (!deckPath) {
-      // D-120: .pptx reveal is single-source-of-truth via ExportToast; do NOT add a Reveal here.
-      // The deckPath regex above (output/<slug>/presentation.html$) does not match .pptx,
-      // so .pptx file rows naturally fall through to this no-op branch.
+      if (nonDeckPath) {
+        void window.electronAPI.fileReveal(nonDeckPath);
+      }
       return;
     }
     const target = deckJumpTarget(turn);
     if (!target) {
-      console.debug('deck-stage:navigate no-op: no data-screen-label or section ordinal found');
+      console.debug('deck-stage:navigate skipped: no data-screen-label or section ordinal found');
       return;
     }
     onJumpToDeck?.(target);
@@ -113,7 +114,7 @@ export function TurnTool({
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>): void {
     if (event.key !== 'Enter' && event.key !== ' ') return;
-    if (turn.toolKind !== 'edit' || !deckPath) return;
+    if (turn.toolKind !== 'edit') return;
     event.preventDefault();
     onClick();
   }
@@ -127,7 +128,7 @@ export function TurnTool({
       onKeyDown={onKeyDown}
       style={{
         position: 'relative',
-        cursor: turn.toolKind === 'edit' && deckPath ? 'pointer' : undefined,
+        cursor: turn.toolKind === 'edit' && (deckPath || nonDeckPath) ? 'pointer' : undefined,
       }}
     >
       <Card turn={turn} />

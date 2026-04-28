@@ -374,6 +374,17 @@ if (!ownsLock) {
         tweaksSetKeys(slug, edits);
         return { ok: true };
       },
+      fileReveal: async (absPath: string) => {
+        if (typeof absPath !== 'string' || absPath.length === 0) return { ok: false };
+        try {
+          shell.showItemInFolder(absPath);
+          void logLine('INFO', '[file]', `reveal absPath=${absPath}`);
+          return { ok: true };
+        } catch (err) {
+          void logLine('WARN', '[file]', `reveal failed: ${String(err)}`);
+          return { ok: false };
+        }
+      },
       // 04-05 (D-120) — Reveal a .pptx file in the OS file manager.
       // Electron `shell.showItemInFolder` is cross-platform (macOS Finder
       // selection, Windows Explorer /select, Linux best-effort xdg).

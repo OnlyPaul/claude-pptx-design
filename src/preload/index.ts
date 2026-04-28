@@ -110,6 +110,8 @@ const electronAPI = Object.freeze({
     }>,
   tweaksSetKeys: (slug: string, edits: Record<string, unknown>) =>
     ipcRenderer.invoke('tweaks:set-keys', slug, edits) as Promise<{ ok: boolean }>,
+  fileReveal: (absPath: string) =>
+    ipcRenderer.invoke('file:reveal', absPath) as Promise<{ ok: boolean }>,
   exportReveal: (absPath: string) =>
     ipcRenderer.invoke('export:reveal', absPath) as Promise<{ ok: boolean }>,
   keyboardFullscreen: (action: 'toggle' | 'exit') =>
