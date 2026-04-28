@@ -15,6 +15,7 @@
 | 2 | Transport Backbone | Wire ACP, the localhost file server, the file watcher, and session lifecycle behind a stub renderer — surface protocol surprises before UI blocks on them | 12 | 5 |
 | 3 | First End-to-End Path | Blocking bootstrap, gallery, new-deck composer, viewer shell — a user can create a deck through the GUI | 19 | 5 |
 | 3.5 | Design Fidelity Sweep | Close load-bearing visual gaps between Phase-3 build and `design/` prototype: paper interior, editorial gallery, composer masthead, chip restoration, light-glass chat surface, display-font utilities | 0 (refines existing) | 4 |
+| 3.6 | Design Fidelity — Other Pages (INSERTED) | Extend the Phase 3.5 design-fidelity treatment to the surfaces it didn't cover: new-presentation composer page and the viewer/workspace page — audit each against `design/` and close the gaps | 0 (refines existing) | TBD |
 | 4 | Streaming + Iteration + Tweaks + Open + Export | Complete the v1 feature set: streaming chat, Tweaks persistence, open-existing flow, export affordance, keyboard | 16 | 6 |
 
 ---
@@ -263,6 +264,49 @@ Plans:
 
 ---
 
+## Phase 3.6: Design Fidelity — Other Pages (INSERTED)
+
+**Goal:** Extend the Phase 3.5 design-fidelity treatment to the surfaces it didn't touch. 3.5 closed the gallery surface; the new-presentation composer page and the viewer/workspace page were not in scope. Audit both against `design/` and close the load-bearing gaps so the entire app reads as the same product, not just the gallery.
+
+**Why now (and not "fold into Phase 4"):** Same logic as 3.5. Phase 4 layers streaming, Tweaks, open-existing, export, and keyboard onto the composer and the viewer. If those surfaces are still visually divergent from the design when Phase 4 starts, every Phase-4 component inherits the divergence and the visual debt compounds — the exact problem 3.5 was created to prevent. Spending one focused phase to align the remaining surfaces before Phase 4 keeps the strategy consistent.
+
+**Trigger:** Post-3.5 review (2026-04-27) confirmed the gallery now reads faithfully against `design/components/gallery.jsx`, but side-by-side comparison of the new-presentation page and the viewer/workspace page against `design/` was deferred. This phase performs that comparison and closes whatever gaps it surfaces.
+
+**Requirements (0 new):** This phase refines surfaces already covered by NEW-01, NEW-02, COMPOSER-01, COMPOSER-02, WORKSPACE-01, WORKSPACE-03, VIEWER-03, VIEWER-04, SHELL-02, SHELL-03. No new REQ-IDs. Decisions will be captured as D-85+ in `phases/03.6-design-fidelity-pages/03.6-CONTEXT.md` during `/gsd-discuss-phase 3.6`.
+
+**Scope (initial — to be confirmed in discuss-phase):**
+- New-presentation page (composer in fresh mode): masthead alignment, headline/subtitle typography, command-preview line treatment, speaker-notes flag affordance, accent CTA styling
+- Viewer / workspace page: split-pane chrome, viewer empty/loading/error states, viewer header, slide-pager affordance, chat surface in workspace context (vs. gallery)
+- Anything else surfaced by the design walkthrough that 3.5 left behind
+
+**Success criteria (provisional — finalized in discuss-phase):**
+1. Side-by-side: new-presentation page screenshot vs `design/` reads as the same product. No remaining "this looks like a different app" feedback for the composer surface.
+2. Side-by-side: viewer/workspace page screenshot vs `design/` reads as the same product. Empty / loading / error states all match the prototype's treatment.
+3. `pnpm lint` and `pnpm typecheck` pass on all changed files.
+4. `pnpm package` continues to boot with no network connection — no regression of 3.5's offline-first font bundling.
+
+**Plans:** 3 plans
+
+Plans:
+- [x] 03.6-01-PLAN.md — composer fresh-mode rewrite: layered glass-strong card, masthead with eyebrow + display headline (line break before "to", accent on "present"), 4-card starter brief grid, speaker-notes pill toggle that prepends `--use-speak-notes`, Start→Send label flip, command preview chip with ⌘↵ hint, ← Library back chip, fade-up keyframe utility (NEW-01, NEW-02, COMPOSER-01, COMPOSER-02)
+- [ ] 03.6-02-PLAN.md — workspace edge-to-edge: drop 24px padding/radius/shadow on panes, ChatHeader with deck slug + ACP status dot, Splitter snap-to-360px inside existing clamp, first-launch reflow to 360px chat, dark user-message bubbles, Titlebar back-button hidden on workspace (WORKSPACE-01, SHELL-02, SHELL-03)
+- [ ] 03.6-03-PLAN.md — viewer dark chrome + postMessage bridge: dark gradient background, 44px toolbar with folder icon + mono path + slide pager, server-side bridge inject middleware, reload flash chip on viewer:reload, dark-context empty/loading/error states (WORKSPACE-03, VIEWER-03, VIEWER-04)
+
+**Cross-cutting constraints:**
+- Inherits all 3.5 cross-cutting constraints: paper interior, local font bundling with `font-variation-settings`, no aurora as app body, `--paper`/`--rule`/`--glass*` tokens, `assets/viewer.html` and `assets/deck-stage.js` remain off-limits.
+- Refinements MUST extend the 3.5 token system rather than introducing parallel ones — if a new token is needed, add it to `theme.css` next to its 3.5 cousins, not as a one-off in a component file.
+- Every shell command in plans uses the `rtk` token-optimized prefix per `CLAUDE.md`.
+
+**Plan-phase research:** none expected — same posture as 3.5; the design files are the spec.
+
+**Pitfalls addressed:** none new — fidelity sweep, not a feature surface.
+
+**Depends on:** Phase 3.5 (executed). Phase 3.6 extends the 3.5 token/treatment system to surfaces 3.5 didn't reach.
+
+**Blocks:** Phase 4 should not start until 3.6 is verified — same rationale as 3.5's block on Phase 4. Phase 4 components build on the composer and viewer surfaces this phase aligns.
+
+---
+
 ## Phase 4: Streaming + Iteration + Tweaks + Open Existing + Export + Keyboard
 
 **Goal:** Complete the v1 feature set. Each item is independently shippable; together they constitute the polished iteration loop the PRD promises.
@@ -299,17 +343,19 @@ Plans:
 
 **Pitfalls addressed:** EDITMODE race (Pitfall #2, via TWEAKS-04 best-effort policy + agent notice).
 
-**Depends on:** Phases 1, 2, 3, 3.5.
+**Depends on:** Phases 1, 2, 3, 3.5, 3.6.
 
 ---
 
 ## Cross-Phase Dependencies
 
 ```
-Phase 1 ──► Phase 2 ──► Phase 3 ──► Phase 3.5 ──► Phase 4
-(uv +       (ACP +      (Bootstrap   (Design       (Streaming +
- Electron)   transport)  + UI shell)   fidelity      Tweaks +
-                                       sweep)       Open + Export)
+Phase 1 ──► Phase 2 ──► Phase 3 ──► Phase 3.5 ──► Phase 3.6 ──► Phase 4
+(uv +       (ACP +      (Bootstrap   (Design        (Design        (Streaming +
+ Electron)   transport)  + UI shell)   fidelity       fidelity       Tweaks +
+                                       sweep —        sweep —        Open + Export)
+                                       gallery)      composer +
+                                                     viewer)
 ```
 
 No phase can be parallelized with another at the phase level. Within each phase, plans may run in parallel where independent (config: `parallelization: true`).
