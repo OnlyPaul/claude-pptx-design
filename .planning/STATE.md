@@ -1,3 +1,18 @@
+---
+gsd_state_version: 1.0
+milestone: v1.0
+milestone_name: milestone
+current_phase: 03.6
+status: unknown
+last_updated: "2026-04-28T00:51:28.227Z"
+progress:
+  total_phases: 5
+  completed_phases: 4
+  total_plans: 24
+  completed_plans: 24
+  percent: 100
+---
+
 # Project State
 
 **Project:** claude-pptx-design Desktop App
@@ -9,7 +24,7 @@ See: `.planning/PROJECT.md` (updated 2026-04-26)
 
 **Core value:** A user can install the app, complete a guided dependency bootstrap, and ship a finished deck (HTML + PPTX) without ever touching a terminal — with no quality regression vs. the current `/deck` CLI workflow.
 
-**Current focus:** Phase 3.5 (design fidelity sweep) executed in the working tree on 2026-04-27. Wave 1 delivered local fonts, paper-shell tokens, and titlebar refinements; Wave 2 delivered the editorial gallery, bootstrap regression banner, composer masthead, and glass chat surface. Verification passed through `pnpm lint`, raw `pnpm typecheck`, and `pnpm package`.
+**Current focus:** Phase 03.6 — design-fidelity-pages
 
 ## Milestone — v1
 
@@ -67,7 +82,7 @@ See: `.planning/PROJECT.md` (updated 2026-04-26)
 3. Run `/gsd-discuss-phase 3.6` then `/gsd-plan-phase 3.6` to extend the design-fidelity sweep to the new-presentation and viewer pages.
 4. Start Phase 4 planning/execution after Phase 3.6 verifies.
 
-**Current Phase:** 3.6
+**Current Phase:** 03.6
 **Next recommended run:** `/gsd-plan-phase 3.6`
 
 Wave 1 completed on 2026-04-27 with Plans `03-01`, `03-02`, and `03-03`.

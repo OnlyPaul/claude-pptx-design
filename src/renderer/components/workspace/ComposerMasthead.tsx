@@ -1,44 +1,52 @@
-import type { ReactElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 
-export function ComposerMasthead(): ReactElement {
+export interface ComposerMastheadProps {
+  subtitle?: ReactNode;
+}
+
+const DEFAULT_SUBTITLE: ReactNode = (
+  <>
+    Sketch the deck you need. Claude Code drafts it, you iterate, and it stays a real{' '}
+    <code style={{ fontFamily: 'var(--mono-font)', fontSize: 16 }}>/deck</code> session — speakable
+    in 90 seconds, ready to export.
+  </>
+);
+
+export function ComposerMasthead({ subtitle }: ComposerMastheadProps = {}): ReactElement {
   return (
-    <div
-      style={{
-        padding: '48px 28px 32px',
-        maxWidth: 680,
-      }}
-    >
-      <div className="eyebrow" style={{ marginBottom: 16 }}>
-        New presentation
+    <div>
+      <div className="fade-up" style={{ marginBottom: 12 }}>
+        <span className="eyebrow">New presentation</span>
       </div>
       <h1
-        className="display"
+        className="display fade-up"
         style={{
           fontSize: 64,
           fontWeight: 600,
-          lineHeight: 1,
+          lineHeight: 1.0,
           margin: 0,
           letterSpacing: '-0.03em',
+          textWrap: 'balance',
+          animationDelay: '60ms',
           color: 'var(--ink)',
         }}
       >
-        What do you want to <span style={{ color: 'var(--accent-deep)' }}>present</span>?
+        What do you want <br/>to <span style={{ color: 'var(--accent-deep)' }}>present</span>?
       </h1>
       <p
+        className="fade-up"
         style={{
           fontSize: 19,
           lineHeight: 1.45,
           color: 'var(--muted)',
-          margin: '24px 0 0',
-          maxWidth: 560,
+          margin: '24px 0 40px',
+          maxWidth: 620,
           fontFamily: 'var(--sans-font)',
           fontWeight: 400,
+          animationDelay: '120ms',
         }}
       >
-        Add{' '}
-        <code style={{ fontFamily: 'var(--mono-font)', fontSize: 16 }}>--use-speak-notes</code> if
-        you&apos;re presenting live. Everything else - palette, fonts, density, QC - is on the
-        house.
+        {subtitle ?? DEFAULT_SUBTITLE}
       </p>
     </div>
   );
