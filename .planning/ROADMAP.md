@@ -345,6 +345,25 @@ Plans:
 
 **Depends on:** Phases 1, 2, 3, 3.5, 3.6.
 
+**Plans (planned 2026-04-28 — 6 plans across 3 waves):**
+
+**Wave 1**
+- `04-01` — Rich Turn renderer + per-tool cards + markdown setup (D-105) → WORKSPACE-02, CHAT-01
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- `04-02` — Streaming UX polish: Stop, auto-scroll/Pill, copy, click-jump, CHAT-V2-01 v2 docs (D-106..D-109) → CHAT-02..04, ITERATE-01
+- `04-03` — Transcript store + persistence + open-existing handoff (D-110..D-113) → OPEN-01, OPEN-02
+
+**Wave 3** *(blocked on Wave 2 completion; plans run in parallel)*
+- `04-04` — Tweaks bridge: TweaksToggle + EDITMODE writer + ACP notice (D-114..D-118) → TWEAKS-01..05
+- `04-05` — Export flow: ExportButton + ExportToast + export-detector + Reveal IPC (D-119, D-120) → EXPORT-01, EXPORT-02
+- `04-06` — Keyboard model + Cmd+B chat collapse + DEF-01/DEF-02 fixes (D-121, D-122 + DEF-01, DEF-02) → KBD-01
+
+**Cross-cutting constraints (must_haves shared by ≥2 plans):**
+- D-46 (P2): `assets/viewer.html` and `assets/deck-stage.js` are off-limits — guarded by `git diff` acceptance criteria in 04-02, 04-04, 04-05.
+- D-105 supersedes D-79/D-103 — one-line mono tool markers replaced by rich cards (04-01 enforces; 04-02/04-03 consume the new shape).
+- pnpm + biome + typecheck on every changed file (D-23/D-24) — final task in every plan.
+
 ---
 
 ## Cross-Phase Dependencies
