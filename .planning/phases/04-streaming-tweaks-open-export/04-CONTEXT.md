@@ -82,7 +82,11 @@ This phase amends nothing; it adds new surfaces on top of decisions D-46 (assets
   - `F` — Toggle viewer fullscreen (Electron `setFullScreen` on the BrowserWindow scoped to viewer pane via CSS class trick, OR the deck's own present-mode trigger — planner picks).
   - `Esc` — Exit fullscreen if active; otherwise dismiss any open toast/overlay.
   - `Cmd+,` — No-op + brief tooltip flash on the (still disabled per D-95) settings cog: `"Settings coming in a later version"`. Acknowledges the press without silent failure.
-  - `Cmd+B` — Toggle chat rail visibility. New `chatCollapsed` state in `useWorkspaceStore`; collapsed = chat pane width 0 with a thin re-expand affordance at the left edge.
+  - `Cmd+B` — Back to gallery (matches REQUIREMENTS.md KBD-01 baseline).
+
+### Decision Supersession Update (2026-04-28)
+
+- **S-04-KBD-01 (supersedes prior Cmd+B draft wording in D-122):** The canonical Cmd/Ctrl+B contract for Phase 04 is **Back to gallery** per `REQUIREMENTS.md` KBD-01. Any intermediate plan text that mapped Cmd/Ctrl+B to chat-collapse is superseded and must not be executed.
 
 ### Folded P2 defects
 
@@ -157,7 +161,7 @@ This phase amends nothing; it adds new surfaces on top of decisions D-46 (assets
 - `src/renderer/components/chrome/Titlebar.tsx` — Cmd+N hookup (D-122).
 - `src/renderer/store/transcript-store.ts` (new) — per-slug transcript replay + write debouncing (renderer side).
 - `src/renderer/store/keyboard-store.ts` (new, or hook) — focus-aware shortcut dispatch (D-121).
-- `src/renderer/store/workspace-store.ts` — extend with `chatCollapsed: boolean` for Cmd+B (D-122).
+- `src/renderer/store/workspace-store.ts` — extend keyboard-adjacent UI state for Cmd+, tooltip flash and workspace key-routing hooks (D-122).
 - `src/renderer/lib/markdown.ts` (new) — markdown-it config (reuse from P3 help-rendering).
 - `src/renderer/lib/keyboard.ts` (new) — focus detection + shortcut dispatch helpers.
 - `src/main/transcript-store.ts` (new) — disk persistence with 500ms debounce + teardown flush (D-113).
@@ -186,7 +190,7 @@ This phase amends nothing; it adds new surfaces on top of decisions D-46 (assets
 ### Reusable Assets
 - 3.6 `Chat.tsx` already has the chat header (D-95), the user-message dark-bubble (D-102), and the light-glass surface (D-78). Phase 4 adds the Turn renderer body around what's there.
 - 3.6 server-injected postMessage bridge (D-100, in `src/main/http-server.ts`) is the canonical pattern for renderer ↔ deck iframe communication. D-109 reuses it for slide navigation; the deck-side Tweaks bridge (DECK-CLI-05) lives in `assets/viewer.html` and is consumed via the same `window.message` listener pattern.
-- 3.6 `Splitter.tsx` already supports persisted split with snap; D-122 Cmd+B (toggle chat rail) interacts with it via a new `chatCollapsed` flag.
+- 3.6 `Splitter.tsx` already supports persisted split with snap; Phase 4 keyboard work does not repurpose Cmd+B for pane collapse after S-04-KBD-01.
 - 3.6 `useViewerStore` + `viewer:reload` IPC + `useSessionStatusStore` per-slug — Phase 4 transcript replay reads session status from the same store; export-detector reuses the ACP tool-result stream P2 already plumbs.
 - `.claude/skills/pptx/` (vendored) and `scripts/export_pptx.mjs` are the export targets; D-119 lets the agent pick.
 - `markdown-it` (added in P3 for help-text rendering) is the chat markdown renderer choice; planner can swap if too heavy.
@@ -250,7 +254,7 @@ Items surfaced during scoping that are out of Phase 4:
 **Wave 3 — Tweaks + Export + Keyboard (parallelizable; mostly disjoint files)**
 - `04-04` — Tweaks bridge: TweaksToggle (D-114, D-115), editmode-writer + tweaks-bridge in main (D-116, D-117), notice system row (D-118). Files: `TweaksToggle.tsx`, `src/main/editmode-writer.ts`, `src/main/tweaks-bridge.ts`, transcript-store extension for system rows.
 - `04-05` — Export flow: ExportButton + ExportToast (D-119, D-120) + export-detector + `export:reveal` IPC. Files: `ExportButton.tsx`, `ExportToast.tsx`, `src/main/export-detector.ts`, IPC additions.
-- `04-06` — Keyboard model + Cmd+B chat collapse + DEF-01/DEF-02 fixes. Files: `src/renderer/lib/keyboard.ts`, `src/renderer/store/keyboard-store.ts`, workspace-store `chatCollapsed`, Titlebar Cmd+N hookup, `src/main/acp-classifier.ts` dedup, `src/main/session-teardown.ts` log clarity.
+- `04-06` — Keyboard model + Cmd+B back-to-gallery + DEF-01/DEF-02 fixes. Files: `src/renderer/lib/keyboard.ts`, `src/renderer/store/keyboard-store.ts`, Titlebar Cmd+N hookup, `src/main/acp-classifier.ts` dedup, `src/main/session-teardown.ts` log clarity.
 
 Total: 6 plans, ~28–35 tasks. Largest phase yet by count; matches its 16-REQ-ID scope.
 

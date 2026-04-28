@@ -16,6 +16,7 @@ interface ChatProps {
 }
 
 type ToolTurn = Extract<Turn, { kind: 'tool' }>;
+const EMPTY_TURNS: Turn[] = [];
 
 interface PersistedTurn {
   id?: unknown;
@@ -256,19 +257,31 @@ export function Chat({ slug }: ChatProps): ReactElement {
   const [showPill, setShowPill] = useState(false);
   const openExistingSlug = useAppShellStore((state) => state.openExistingSlug);
   const clearOpenExistingSlug = useAppShellStore((state) => state.clearOpenExistingSlug);
-  const history = useTranscriptStore((state) => (slug ? (state.historyBySlug[slug] ?? []) : []));
+  const historyBySlug = useTranscriptStore((state) => state.historyBySlug);
   const sessionStart = useTranscriptStore((state) =>
     slug ? state.sessionStartBySlug[slug] : undefined,
   );
   const cancelRequested = useSessionStatusStore((state) =>
     slug ? (state.cancelRequestedBySlug[slug] ?? false) : false,
   );
+  const sessionState = useSessionStatusStore((state) =>
+    slug ? state.sessionStateBySlug[slug] : undefined,
+  );
   const requestDeckNavigation = useViewerStore((state) => state.requestDeckNavigation);
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const isAtBottomRef = useRef(true);
   const scrollFrameRef = useRef<number | null>(null);
   const openedExistingRef = useRef<Set<string>>(new Set());
+  const history = slug ? (historyBySlug[slug] ?? EMPTY_TURNS) : EMPTY_TURNS;
   const entries = useMemo(() => (slug ? (entriesBySlug[slug] ?? []) : []), [entriesBySlug, slug]);
+  const liveStatusText =
+    sessionState === 'SPAWNING'
+      ? 'Spawning agent...'
+      : sessionState === 'TOOL_PENDING'
+        ? 'Agent is running tools...'
+        : sessionState === 'STREAMING'
+          ? 'Agent is thinking...'
+          : null;
 
   function scrollToLatest(): void {
     const scroller = scrollerRef.current;
@@ -490,7 +503,7 @@ export function Chat({ slug }: ChatProps): ReactElement {
       }}
     >
       {/* ChatHeader remains mounted by WorkspaceView above this light-glass chat body. */}
-      {history.length === 0 && entries.length === 0 ? (
+      {history.length === 0 && entries.length === 0 && !liveStatusText ? (
         <div
           style={{
             marginTop: 'auto',
@@ -559,6 +572,21 @@ export function Chat({ slug }: ChatProps): ReactElement {
             return null;
         }
       })}
+      {liveStatusText ? (
+        <div
+          style={{
+            border: '0.5px solid var(--rule)',
+            background: 'rgba(255,255,255,0.6)',
+            borderRadius: 10,
+            padding: '8px 10px',
+            color: 'var(--muted)',
+            font: '500 12px/1.4 var(--sans-font)',
+            alignSelf: 'flex-start',
+          }}
+        >
+          {liveStatusText}
+        </div>
+      ) : null}
       {showPill ? <JumpToLatestPill onClick={scrollToLatest} /> : null}
       {/* 04-02: tool card onClick -> jump-to-slide. */}
     </div>

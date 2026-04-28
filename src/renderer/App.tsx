@@ -21,6 +21,28 @@ export default function App(): ReactElement {
   const applySessionStatus = useSessionStatusStore((state) => state.apply);
 
   useEffect(() => {
+    const onAnchorClickCapture = (event: MouseEvent): void => {
+      const target = event.target;
+      if (!(target instanceof HTMLElement)) return;
+      const anchor = target.closest('a[href]');
+      if (!(anchor instanceof HTMLAnchorElement)) return;
+
+      const rawHref = anchor.getAttribute('href')?.trim() ?? '';
+      if (!rawHref || rawHref.startsWith('#') || /^javascript:/i.test(rawHref)) {
+        event.preventDefault();
+        return;
+      }
+
+      event.preventDefault();
+      event.stopPropagation();
+      window.open(anchor.href, '_blank', 'noopener,noreferrer');
+    };
+
+    document.addEventListener('click', onAnchorClickCapture, true);
+    return () => document.removeEventListener('click', onAnchorClickCapture, true);
+  }, []);
+
+  useEffect(() => {
     const offBootstrapStatus = window.electronAPI.onBootstrapStatus((payload) => {
       if (!payload.ok && useAppShellStore.getState().view === 'workspace') return;
       setView(payload.ok ? 'gallery' : 'bootstrap');

@@ -10,9 +10,25 @@ export function TurnAssistant({
   turn: Extract<Turn, { kind: 'assistant' }>;
   cancelRequested?: boolean;
 }): ReactElement {
+  function openSafeAnchor(target: HTMLElement): boolean {
+    const anchor = target.closest('a[href]');
+    if (!(anchor instanceof HTMLAnchorElement)) return false;
+    const href = anchor.getAttribute('href')?.trim() ?? '';
+    if (!href || href.startsWith('#') || /^javascript:/i.test(href)) {
+      return true;
+    }
+    window.open(anchor.href, '_blank', 'noopener,noreferrer');
+    return true;
+  }
+
   function onRenderedClick(event: MouseEvent<HTMLDivElement>): void {
     const target = event.target;
     if (!(target instanceof HTMLElement)) return;
+    if (openSafeAnchor(target)) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
     const el = target.closest('[data-copy-text]');
     if (!el) return;
     void navigator.clipboard.writeText(el.getAttribute('data-copy-text') ?? '');
@@ -22,6 +38,11 @@ export function TurnAssistant({
     if (event.key !== 'Enter' && event.key !== ' ') return;
     const target = event.target;
     if (!(target instanceof HTMLElement)) return;
+    if (openSafeAnchor(target)) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
     const el = target.closest('[data-copy-text]');
     if (!el) return;
     event.preventDefault();

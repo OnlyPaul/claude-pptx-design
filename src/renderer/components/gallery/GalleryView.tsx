@@ -27,6 +27,12 @@ export function GalleryView({ onCreateNew }: GalleryViewProps): ReactElement {
     (state) => state.openExistingWorkspaceForSlug,
   );
   const port = useViewerStore((state) => state.currentPort);
+  const setPort = useViewerStore((state) => state.setPort);
+
+  useEffect(() => {
+    if (port !== null) return;
+    void window.electronAPI.serverGetPort().then((p) => setPort(p));
+  }, [port, setPort]);
 
   useEffect(() => {
     void refresh();

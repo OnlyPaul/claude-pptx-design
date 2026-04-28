@@ -70,6 +70,25 @@ function commandPreview(prompt: string, includeSpeakerNotes: boolean): string {
   return includeSpeakerNotes ? `→ /deck --use-speak-notes ${trimmed}` : `→ /deck ${trimmed}`;
 }
 
+function SendIcon(): ReactElement {
+  return (
+    <svg
+      width="12"
+      height="12"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="m22 2-7 20-4-9-9-4z" />
+      <path d="M22 2 11 13" />
+    </svg>
+  );
+}
+
 export function Composer(): ReactElement {
   const activeSlug = useAppShellStore((state) => state.activeSlug);
   const openWorkspaceForSlug = useAppShellStore((state) => state.openWorkspaceForSlug);
@@ -95,7 +114,7 @@ export function Composer(): ReactElement {
     : draftSpeakerNotes;
   const placeholder = isFirstMessage
     ? 'A 10-slide pitch about analytics, brand-aware, exec audience…'
-    : 'Reply to the agent…';
+    : 'Iterate on the deck…';
   const preview = useMemo(
     () => commandPreview(draft, includeSpeakerNotes),
     [draft, includeSpeakerNotes],
@@ -117,6 +136,10 @@ export function Composer(): ReactElement {
   async function submit(): Promise<void> {
     const trimmed = draft.trim();
     if (!trimmed || isSending) return;
+    if (canStop) {
+      setError('Agent is still running. Click Stop or wait for completion before sending another message.');
+      return;
+    }
 
     setError(null);
     setIsSending(true);
@@ -352,19 +375,26 @@ export function Composer(): ReactElement {
               <button
                 type="button"
                 onClick={() => void submit()}
-                disabled={isSending || !draft.trim()}
+                disabled={isSending || canStop || !draft.trim()}
+                aria-label={isFirstMessage ? 'Start deck generation' : 'Send message'}
                 style={{
                   border: 0,
-                  borderRadius: 999,
-                  padding: '10px 16px',
-                  font: '600 13px/1 var(--sans-font)',
+                  borderRadius: 9999,
+                  width: 34,
+                  height: 28,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  padding: 0,
                   color: '#fff',
                   background:
-                    !draft.trim() || isSending ? 'var(--muted-soft)' : 'var(--accent-deep)',
-                  cursor: !draft.trim() || isSending ? 'not-allowed' : 'pointer',
+                    !draft.trim() || isSending || canStop
+                      ? 'var(--muted-soft)'
+                      : 'var(--accent-deep)',
+                  cursor: !draft.trim() || isSending || canStop ? 'not-allowed' : 'pointer',
                 }}
               >
-                {isFirstMessage ? 'Start' : 'Send'}
+                <SendIcon />
               </button>
             </div>
           </div>
@@ -450,9 +480,10 @@ export function Composer(): ReactElement {
         <div
           style={{
             border: '1px solid var(--rule)',
-            borderRadius: 16,
-            background: 'var(--paper)',
-            boxShadow: '0 12px 30px rgba(14, 17, 25, 0.06)',
+            borderRadius: 12,
+            background: 'rgba(255,255,255,0.85)',
+            boxShadow: '0 8px 24px rgba(14, 17, 25, 0.06)',
+            padding: '10px 12px',
           }}
         >
           <textarea
@@ -461,15 +492,15 @@ export function Composer(): ReactElement {
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={onKeyDown}
             placeholder={placeholder}
-            rows={4}
+            rows={2}
             style={{
               width: '100%',
               resize: 'none',
               border: 0,
               outline: 'none',
               background: 'transparent',
-              padding: '18px 18px 12px',
-              font: '400 16px/1.5 var(--sans-font)',
+              padding: 0,
+              font: '400 13px/1.45 var(--sans-font)',
               color: 'var(--ink)',
               boxSizing: 'border-box',
             }}
@@ -478,9 +509,8 @@ export function Composer(): ReactElement {
             style={{
               display: 'flex',
               alignItems: 'center',
-              gap: 12,
-              borderTop: '1px solid var(--rule)',
-              padding: '12px 16px 14px',
+              gap: 8,
+              marginTop: 6,
             }}
           >
             <span style={{ flex: 1 }} />
@@ -493,8 +523,8 @@ export function Composer(): ReactElement {
                 style={{
                   border: '1px solid var(--rule)',
                   borderRadius: 999,
-                  padding: '9px 14px',
-                  font: '600 13px/1 var(--sans-font)',
+                  padding: '6px 12px',
+                  font: '600 12px/1 var(--sans-font)',
                   color: 'var(--ink)',
                   background: 'transparent',
                   cursor: 'pointer',
@@ -514,18 +544,26 @@ export function Composer(): ReactElement {
               onClick={() => {
                 void submit();
               }}
-              disabled={!draft.trim() || isSending}
+              disabled={!draft.trim() || isSending || canStop}
+              aria-label="Send message"
               style={{
                 border: 0,
-                borderRadius: 999,
-                padding: '10px 16px',
-                font: '600 13px/1 var(--sans-font)',
+                borderRadius: 9999,
+                width: 34,
+                height: 28,
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                padding: 0,
                 color: '#fff',
-                background: !draft.trim() || isSending ? 'var(--muted-soft)' : 'var(--accent-deep)',
-                cursor: !draft.trim() || isSending ? 'not-allowed' : 'pointer',
+                background:
+                  !draft.trim() || isSending || canStop
+                    ? 'var(--muted-soft)'
+                    : 'var(--accent-deep)',
+                cursor: !draft.trim() || isSending || canStop ? 'not-allowed' : 'pointer',
               }}
             >
-              {isFirstMessage ? 'Start' : 'Send'}
+              <SendIcon />
             </button>
           </div>
         </div>

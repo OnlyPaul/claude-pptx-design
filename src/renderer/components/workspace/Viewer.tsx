@@ -70,7 +70,6 @@ export function Viewer({ slug }: ViewerProps): ReactElement {
       if (!slug) return;
       const result = await window.electronAPI.viewerProbe(slug);
       if (result.ok && result.status === 200) {
-        setIframeLoaded(false);
         setViewerState(slug, 'MOUNTED');
         return;
       }
@@ -90,6 +89,10 @@ export function Viewer({ slug }: ViewerProps): ReactElement {
     },
     [setViewerState, slug],
   );
+
+  useEffect(() => {
+    setIframeLoaded(false);
+  }, [iframeSrc]);
 
   useEffect(() => {
     if (currentPort !== null) return;

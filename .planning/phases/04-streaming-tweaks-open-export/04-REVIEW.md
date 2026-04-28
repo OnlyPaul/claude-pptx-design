@@ -1,72 +1,73 @@
 ---
 phase: 04-streaming-tweaks-open-export
-reviewed: 2026-04-28T16:48:29Z
+reviewed: 2026-04-28T17:27:49Z
 depth: standard
-files_reviewed: 11
+files_reviewed: 7
 files_reviewed_list:
-  - src/renderer/components/chrome/Titlebar.tsx
-  - src/renderer/components/workspace/Splitter.tsx
-  - src/renderer/components/workspace/Viewer.tsx
-  - src/renderer/components/workspace/WorkspaceView.tsx
-  - src/renderer/lib/keyboard.ts
-  - src/renderer/store/viewer-store.ts
-  - src/renderer/store/workspace-store.ts
   - src/main/acp-manager.ts
   - src/main/index.ts
   - src/main/ipc.ts
   - src/preload/index.ts
+  - src/renderer/lib/keyboard.ts
+  - src/renderer/components/workspace/WorkspaceView.tsx
+  - src/renderer/components/workspace/turns/TurnTool.tsx
 findings:
-  critical: 0
-  warning: 3
+  critical: 1
+  warning: 1
   info: 0
-  total: 3
+  total: 2
 status: issues_found
 ---
 
 # Phase 04 Code Review Report
 
-**Reviewed:** 2026-04-28T16:48:29Z  
+**Reviewed:** 2026-04-28T17:27:49Z  
 **Depth:** standard  
-**Files Reviewed:** 11  
-**Status:** issues_found (advisory, non-blocking)
+**Files Reviewed:** 7  
+**Status:** issues_found
 
 ## Summary
 
-Review focused on phase 04 source changes with emphasis on 04-06 commits (`95107f5`, `30afe02`). No ship-blocking security issues were found, but there are correctness/robustness risks in keyboard focus gating and ACP deferral logging lifecycle, plus no automated test coverage for the new behaviors.
+Review scope was limited to plan `04-07` implementation commits (`a591133`, `599614b`, `a9e641d`) and their touched source files. The phase closes the three contract gaps, but one teardown race in the new fresh-session path can cause unintended ACP respawn, and the new generic file reveal IPC lacks path hardening.
+
+## Critical Issues
+
+### CR-01: Fresh-session teardown can trigger unintended ACP respawn
+
+**File:** `src/main/acp-manager.ts:864-869`  
+**Classification:** BLOCKER  
+**Issue:** `forceTeardownSessionForOpen()` removes runtime/session state before the child `exit` callback is guaranteed to run. If `handleExit()` fires after this early cleanup, it sees no session entry (`entry` undefined), treats the exit as a crash (`wasGracefulRequest` false), and can execute the retry branch that calls `spawnAndInitialize(...)`. This violates OPEN-01 freshness semantics and can create a phantom replacement session during open-existing.  
+**Fix:**
+```ts
+// Mark this slug as an intentional terminal teardown before killing.
+terminalFailureSlugs.add(slug);
+
+// Do not release the session store entry here; let handleExit own final cleanup
+// so it can observe wantsShutdown=true and short-circuit crash retry.
+// releaseSession(slug) should run from the terminalFailureSlugs branch in handleExit.
+```
 
 ## Warnings
 
-### WR-01: Arrow-navigation hotkeys can fire from non-viewer iframes
+### WR-01: Generic file reveal IPC accepts unvalidated renderer path
 
+**File:** `src/main/index.ts:377-383`  
 **Classification:** WARNING  
-**File:** `src/renderer/lib/keyboard.ts:16`  
-**Issue:** `isViewerFocused()` returns `true` for any focused `IFRAME`, even when that iframe is not inside the viewer pane. This can route `ArrowLeft/ArrowRight` deck navigation while focus is in unrelated embedded content.  
+**Issue:** The new `fileReveal(absPath)` handler only checks non-empty string and directly calls `shell.showItemInFolder(absPath)`. Any renderer-provided path (including relative or unexpected locations) is accepted, which broadens IPC trust unnecessarily for a user-controlled input channel.  
 **Fix:**
 ```ts
-if (active.tagName === 'IFRAME') {
-  return viewerEl.contains(active);
-}
+import path from 'node:path';
+
+fileReveal: async (absPath: string) => {
+  if (typeof absPath !== 'string' || !path.isAbsolute(absPath)) return { ok: false };
+  if (!absPath.startsWith(path.join(repoRoot, 'output') + path.sep)) return { ok: false };
+  shell.showItemInFolder(absPath);
+  return { ok: true };
+},
 ```
-
-### WR-02: Deferral-log dedup state is not cleared on all teardown paths
-
-**Classification:** WARNING  
-**File:** `src/main/acp-manager.ts:125-126`  
-**Issue:** `loggedDeferralBySlug` is only cleared when the idle-shutdown branch completes. On crash/auth/terminal teardown paths, entries can remain, suppressing future deferral logs for that slug and creating stale process-level state.  
-**Fix:** Clear `loggedDeferralBySlug` in all terminal exit/cleanup branches (e.g., in `handleExit()` before each `return` after session teardown decisions).
-
-### WR-03: No automated tests for newly added keyboard/fullscreen/error-dedup behavior
-
-**Classification:** WARNING  
-**File:** `src/renderer/lib/keyboard.ts:31-79`  
-**Issue:** New user-input routing (`Cmd/Ctrl+B`, arrow navigation gating, fullscreen shortcuts) and ACP error dedup logic were added without test coverage; regressions here are likely to slip through manual checks.  
-**Fix:** Add targeted tests for:
-- `isViewerFocused()` focus matrix (viewer element, external iframe, input focus)
-- shortcut dispatcher behavior (`Esc`, `f`, `Cmd/Ctrl+B`, arrows)
-- `classifyAndEmitError()` dedup behavior for same-code and related-code pairs within/outside dedup window
 
 ---
 
-_Reviewed: 2026-04-28T16:48:29Z_  
+_Reviewed: 2026-04-28T17:27:49Z_  
 _Reviewer: Claude (gsd-code-reviewer)_  
 _Depth: standard_

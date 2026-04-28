@@ -118,13 +118,20 @@ async function listDecks(repoRoot: string): Promise<DeckMeta[]> {
       if (!stat.isFile()) continue;
 
       const screenshotsRoot = path.join(outputRoot, slug, 'screenshots');
-      let hasThumb = false;
-      try {
-        const thumbStat = await fsp.stat(path.join(screenshotsRoot, 'slide-01.png'));
-        hasThumb = thumbStat.isFile();
-      } catch {
-        // Missing thumbnails are expected while generation is in progress.
+      /** How many consecutive `slide-NN.png` files exist from 01 (capped at 3 for gallery stack). */
+      let previewLayers = 0;
+      for (let i = 1; i <= 3; i++) {
+        try {
+          const thumbStat = await fsp.stat(
+            path.join(screenshotsRoot, `slide-${String(i).padStart(2, '0')}.png`),
+          );
+          if (thumbStat.isFile()) previewLayers = i;
+          else break;
+        } catch {
+          break;
+        }
       }
+      const hasThumb = previewLayers > 0;
 
       let slideCount: number | null = null;
       let hasNotes = false;
@@ -170,7 +177,15 @@ async function listDecks(repoRoot: string): Promise<DeckMeta[]> {
         designSystem = null;
       }
 
-      decks.push({ slug, mtime: stat.mtimeMs, hasThumb, slideCount, hasNotes, designSystem });
+      decks.push({
+        slug,
+        mtime: stat.mtimeMs,
+        hasThumb,
+        previewLayers,
+        slideCount,
+        hasNotes,
+        designSystem,
+      });
     } catch {
       // Skip directories that are not complete decks.
     }

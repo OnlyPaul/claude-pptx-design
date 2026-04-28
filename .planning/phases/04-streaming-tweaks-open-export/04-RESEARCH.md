@@ -643,20 +643,19 @@ useEffect(() => {
 | A5 | `pptxgenjs` and the vendored `pptx` skill report the output `.pptx` path in `tool_call.rawOutput` as a string | Code Examples — Export Detection | Medium — if path is in `content[].type==='content'` text blocks instead, the regex still works because we recurse over all string fields. If the path appears nowhere in any tool result, EXPORT-02 detection silently fails. Mitigation: also subscribe to filesystem events on `output/<slug>/*.pptx` as a backup detection signal |
 | A6 | The default `output/<slug>` workspace contains no symlinks that confuse the EDITMODE atomic-rename | EDITMODE write | Low — `fs.rename` cross-device fails with EXDEV, which is fine to surface as an error to the user |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **How does the slide-verifier subagent report tool calls in the ACP stream?**
-   - What we know: subagents are spawned by Claude Code (the parent agent) via the Task tool. Each sub-tool execution emits `tool_call`/`tool_call_update` notifications.
-   - What's unclear: whether sub-tools nest under a parent `tool_call` or stream as siblings; design's TaskCard pattern (lines 199–235 in `chat.jsx`) suggests siblings with explicit `subagent` kind.
-   - Recommendation: render Task-tool calls (`kind: 'other'` with title containing `Task` or specific subagent name) into TaskCard; treat sub-tool calls as their own top-level cards for v1 (no nesting). Revisit if design walkthrough shows the user expects nesting.
+1. **How does the slide-verifier subagent report tool calls in the ACP stream?** — **RESOLVED**
+   - Resolution: treat Task/subagent activity as top-level `tool_call` / `tool_call_update` events in v1, rendered via `TaskCard` when `kind === 'other'` and title/name matches Task/subagent patterns.
+   - Decision impact: no nested-card requirement for v1; siblings are the accepted representation.
 
-2. **Should CHAT-V2-04 "Session status indicator (model name + live activity dot)" be promoted to v1?**
-   - 3.6 D-95 already added the ChatHeader + ACP status dot.
-   - Model name display is trivial since `acp-manager` already receives `available_commands_update` and we can add a `current_mode_update` listener for model.
-   - Recommendation: not in scope for Phase 4; CONTEXT.md does not list it. Defer.
+2. **Should CHAT-V2-04 "Session status indicator (model name + live activity dot)" be promoted to v1?** — **RESOLVED**
+   - Resolution: no promotion in Phase 04.
+   - Decision impact: keep existing 3.6 status dot behavior (D-95) and defer model-name indicator to v2 scope.
 
-3. **D-119 says agent picks export script vs. skill. What if agent picks neither and tries a third path?**
-   - Mitigation: detection regex (Pattern + Code Example) is path-shape-based, not tool-name-based. As long as the agent eventually produces a `.pptx` file in the workspace and surfaces its path in any tool result, detection works.
+3. **D-119 says agent picks export script vs. skill. What if agent picks neither and tries a third path?** — **RESOLVED**
+   - Resolution: export detection remains output-path based, not tool-name based.
+   - Decision impact: as long as a `.pptx` absolute path appears in tool output, `detectExportPath` triggers toast/reveal regardless of which internal export path the agent selected.
 
 ## Environment Availability
 

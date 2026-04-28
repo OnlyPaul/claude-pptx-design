@@ -1,6 +1,7 @@
 import { useState, type ReactElement } from 'react';
 import type { DeckMeta } from '../../../main/ipc';
-import { CoverFallback, humanizeSlug } from './CoverFallback';
+import { DeckCoverStack } from './DeckCoverStack';
+import { humanizeSlug } from './CoverFallback';
 
 interface DeckRowProps {
   deck: DeckMeta;
@@ -39,12 +40,7 @@ function buildSubtitle(deck: DeckMeta): string {
 }
 
 export function DeckRow({ deck, index, port, onOpen }: DeckRowProps): ReactElement {
-  const [thumbErrored, setThumbErrored] = useState(false);
-  const showThumb = deck.hasThumb && port !== null && !thumbErrored;
-  const thumbUrl =
-    port !== null
-      ? `http://127.0.0.1:${port}/${encodeURIComponent(deck.slug)}/screenshots/slide-01.png`
-      : null;
+  const [hovered, setHovered] = useState(false);
 
   function open(): void {
     onOpen(deck.slug);
@@ -53,6 +49,8 @@ export function DeckRow({ deck, index, port, onOpen }: DeckRowProps): ReactEleme
   return (
     <button
       type="button"
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
       style={{
         display: 'grid',
         gridTemplateColumns: '1fr 360px',
@@ -102,7 +100,8 @@ export function DeckRow({ deck, index, port, onOpen }: DeckRowProps): ReactEleme
             lineHeight: 1.05,
             margin: 0,
             letterSpacing: '-0.025em',
-            color: 'var(--ink)',
+            color: hovered ? 'var(--accent-deep)' : 'var(--ink)',
+            transition: 'color 200ms ease',
           }}
         >
           {humanizeSlug(deck.slug)}
@@ -164,27 +163,14 @@ export function DeckRow({ deck, index, port, onOpen }: DeckRowProps): ReactEleme
           </span>
         </div>
       </div>
-      <div
-        style={{
-          position: 'relative',
-          borderRadius: 4,
-          overflow: 'hidden',
-          aspectRatio: '16 / 9',
-          alignSelf: 'center',
-          boxShadow:
-            '0 1px 2px rgba(0,0,0,0.08), 0 8px 24px rgba(0,0,0,0.10), 0 0 0 0.5px rgba(0,0,0,0.08)',
-        }}
-      >
-        {showThumb && thumbUrl ? (
-          <img
-            src={thumbUrl}
-            alt=""
-            style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-            onError={() => setThumbErrored(true)}
-          />
-        ) : (
-          <CoverFallback slug={deck.slug} />
-        )}
+      <div style={{ alignSelf: 'center' }}>
+        <DeckCoverStack
+          key={`${deck.slug}-${deck.previewLayers}-${deck.hasThumb}`}
+          slug={deck.slug}
+          port={port}
+          previewLayers={deck.previewLayers}
+          hovered={hovered}
+        />
       </div>
     </button>
   );

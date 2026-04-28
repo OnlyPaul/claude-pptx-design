@@ -90,13 +90,18 @@ interface PendingRequest {
   reject: (e: Error) => void;
 }
 
+/** JSON-RPC allows string | number ids; ACP may echo a different type than we sent. */
+function rpcPendingKey(id: string | number): string {
+  return String(id);
+}
+
 interface AcpSessionRuntime {
   slug: string;
   bridge: AcpBridge;
   /** ACP-issued sessionId from session/new - null until session/new resolves. */
   acpSessionId: string | null;
-  /** Outstanding JSON-RPC requests by id. */
-  pending: Map<number | string, PendingRequest>;
+  /** Outstanding JSON-RPC requests by normalized id string (see rpcPendingKey). */
+  pending: Map<string, PendingRequest>;
   nextId: number;
   /** Outbound chunk queue (main -> renderer). */
   queue: BoundedQueue<unknown>;
@@ -272,36 +277,45 @@ export async function sendPrompt(slug: string, msg: string): Promise<{ ok: boole
     pushToRenderer(CHANNELS.sessionStatus, payload, rt.getMainWebContents);
     void logLine('INFO', `[acp:${slug}]`, `session:status emitted state=${entry.activity.state}`);
   }
-  try {
-    await request<{ stopReason: string; usage?: unknown }>(rt, 'session/prompt', {
-      sessionId: rt.acpSessionId,
-      prompt: [{ type: 'text', text: msg }],
-      messageId: `msg-${Date.now()}`,
+
+  // Do not block IPC on turn completion. `session/prompt` resolves only after
+  // stream end, so waiting here can make the composer feel frozen.
+  void request<{ stopReason: string; usage?: unknown }>(rt, 'session/prompt', {
+    sessionId: rt.acpSessionId,
+    prompt: [{ type: 'text', text: msg }],
+    messageId: `msg-${Date.now()}`,
+  })
+    .then((res) => {
+      const turnEndPreviousState = entry.activity.state;
+      noteTurnEnd(entry.activity);
+      if (turnEndPreviousState !== entry.activity.state) {
+        const payload: SessionStatusPayload = { slug, state: entry.activity.state };
+        pushToRenderer(CHANNELS.sessionStatus, payload, rt.getMainWebContents);
+        void logLine(
+          'INFO',
+          `[acp:${slug}]`,
+          `session:status emitted state=${entry.activity.state}`,
+        );
+      }
+      enqueueChunk(rt, true, { slug, kind: 'stream-end', data: res });
+      flushQueue(rt, entry, rt.getMainWebContents);
     })
-      .then((res) => {
-        const turnEndPreviousState = entry.activity.state;
-        noteTurnEnd(entry.activity);
-        if (turnEndPreviousState !== entry.activity.state) {
-          const payload: SessionStatusPayload = { slug, state: entry.activity.state };
-          pushToRenderer(CHANNELS.sessionStatus, payload, rt.getMainWebContents);
-          void logLine(
-            'INFO',
-            `[acp:${slug}]`,
-            `session:status emitted state=${entry.activity.state}`,
-          );
-        }
-        enqueueChunk(rt, true, { slug, kind: 'stream-end', data: res });
-        flushQueue(rt, entry, rt.getMainWebContents);
-      })
-      .catch((err) => {
-        void logLine('ERROR', `[acp:${slug}]`, `session/prompt failed: ${String(err)}`);
-        throw err;
-      });
-    return { ok: true };
-  } catch (err) {
-    void logLine('ERROR', `[acp:${slug}]`, `sendPrompt threw: ${String(err)}`);
-    return { ok: false };
-  }
+    .catch((err) => {
+      void logLine('ERROR', `[acp:${slug}]`, `session/prompt failed: ${String(err)}`);
+      const turnEndPreviousState = entry.activity.state;
+      noteTurnEnd(entry.activity);
+      if (turnEndPreviousState !== entry.activity.state) {
+        const payload: SessionStatusPayload = { slug, state: entry.activity.state };
+        pushToRenderer(CHANNELS.sessionStatus, payload, rt.getMainWebContents);
+        void logLine(
+          'INFO',
+          `[acp:${slug}]`,
+          `session:status emitted state=${entry.activity.state}`,
+        );
+      }
+    });
+
+  return { ok: true };
 }
 
 /** Send ACP `session/cancel` for the active turn without mutating transcript state. */
@@ -354,7 +368,7 @@ async function spawnAndInitialize(
   const env = buildAcpChildEnv();
   const activity = createSessionState(slug);
   const queue = new BoundedQueue<unknown>();
-  const pending = new Map<number | string, PendingRequest>();
+  const pending = new Map<string, PendingRequest>();
   let rt: AcpSessionRuntime | undefined;
   let settled = false;
 
@@ -498,9 +512,17 @@ function handleFrame(rt: AcpSessionRuntime, frame: RpcEnvelope): void {
   if (!entry) return;
 
   if ('id' in frame && frame.id !== null && ('result' in frame || 'error' in frame)) {
-    const p = rt.pending.get(frame.id);
-    if (!p) return;
-    rt.pending.delete(frame.id);
+    const key = rpcPendingKey(frame.id as string | number);
+    const p = rt.pending.get(key);
+    if (!p) {
+      void logLine(
+        'WARN',
+        `[acp:${rt.slug}]`,
+        `json-rpc response id=${String(frame.id)} — no matching pending request`,
+      );
+      return;
+    }
+    rt.pending.delete(key);
     if ('error' in frame) {
       p.reject(Object.assign(new Error(frame.error.message), { code: frame.error.code }));
     } else {
@@ -622,14 +644,15 @@ function flushQueue(
 
 function request<T>(rt: AcpSessionRuntime, method: string, params: unknown): Promise<T> {
   const id = rt.nextId++;
+  const key = rpcPendingKey(id);
   return new Promise<T>((resolve, reject) => {
-    rt.pending.set(id, {
+    rt.pending.set(key, {
       resolve: resolve as (r: unknown) => void,
       reject,
     });
     const ok = rt.bridge.send({ jsonrpc: '2.0', id, method, params });
     if (!ok) {
-      rt.pending.delete(id);
+      rt.pending.delete(key);
       reject(new Error('acp-bridge: stdin not writable'));
     }
   });

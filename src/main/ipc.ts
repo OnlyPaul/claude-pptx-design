@@ -76,6 +76,8 @@ export interface DeckMeta {
   slug: string;
   mtime: number;
   hasThumb: boolean;
+  /** Consecutive screenshots from slide-01.png up (max 3). Used for gallery fan-out. */
+  previewLayers: number;
   slideCount: number | null;
   hasNotes: boolean;
   designSystem: string | null;
