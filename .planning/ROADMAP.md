@@ -15,7 +15,7 @@
 | 2 | Transport Backbone | Wire ACP, the localhost file server, the file watcher, and session lifecycle behind a stub renderer — surface protocol surprises before UI blocks on them | 12 | 5 |
 | 3 | First End-to-End Path | Blocking bootstrap, gallery, new-deck composer, viewer shell — a user can create a deck through the GUI | 19 | 5 |
 | 3.5 | Design Fidelity Sweep | Close load-bearing visual gaps between Phase-3 build and `design/` prototype: paper interior, editorial gallery, composer masthead, chip restoration, light-glass chat surface, display-font utilities | 0 (refines existing) | 4 |
-| 3.6 | Design Fidelity — Other Pages (INSERTED) | Extend the Phase 3.5 design-fidelity treatment to the surfaces it didn't cover: new-presentation composer page and the viewer/workspace page — audit each against `design/` and close the gaps | 0 (refines existing) | TBD |
+| 3.6 | Design Fidelity — Other Pages (INSERTED) ✓ | Extend the Phase 3.5 design-fidelity treatment to the surfaces it didn't cover: new-presentation composer page and the viewer/workspace page — audit each against `design/` and close the gaps | 0 (refines existing) | 4 |
 | 4 | Streaming + Iteration + Tweaks + Open + Export | Complete the v1 feature set: streaming chat, Tweaks persistence, open-existing flow, export affordance, keyboard | 16 | 6 |
 
 ---
@@ -264,7 +264,7 @@ Plans:
 
 ---
 
-## Phase 3.6: Design Fidelity — Other Pages (INSERTED)
+## Phase 3.6: Design Fidelity — Other Pages (INSERTED) ✓ Complete (2026-04-28)
 
 **Goal:** Extend the Phase 3.5 design-fidelity treatment to the surfaces it didn't touch. 3.5 closed the gallery surface; the new-presentation composer page and the viewer/workspace page were not in scope. Audit both against `design/` and close the load-bearing gaps so the entire app reads as the same product, not just the gallery.
 

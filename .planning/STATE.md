@@ -2,14 +2,14 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-current_phase: 03.6
-status: unknown
-last_updated: "2026-04-28T00:51:28.227Z"
+current_phase: "04"
+status: phase_complete
+last_updated: "2026-04-28T08:55:00Z"
 progress:
-  total_phases: 5
-  completed_phases: 4
-  total_plans: 24
-  completed_plans: 24
+  total_phases: 6
+  completed_phases: 5
+  total_plans: 27
+  completed_plans: 27
   percent: 100
 ---
 
@@ -24,7 +24,7 @@ See: `.planning/PROJECT.md` (updated 2026-04-26)
 
 **Core value:** A user can install the app, complete a guided dependency bootstrap, and ship a finished deck (HTML + PPTX) without ever touching a terminal — with no quality regression vs. the current `/deck` CLI workflow.
 
-**Current focus:** Phase 03.6 — design-fidelity-pages
+**Current focus:** Phase 04 — Streaming + Iteration + Tweaks + Open Existing + Export + Keyboard (next up)
 
 ## Milestone — v1
 
@@ -32,9 +32,9 @@ See: `.planning/PROJECT.md` (updated 2026-04-26)
 |-------|--------|-------|----------|
 | 1 — Foundation | ✓ Complete | 4/4 | 100% |
 | 2 — Transport Backbone | ✓ Complete | 9/9 | 100% |
-| 3 — First End-to-End Path | ◆ Executed (uncommitted final slice) | 8/8 | 100% |
-| 3.5 — Design Fidelity Sweep | ◆ Executed (uncommitted) | 3/3 | 100% |
-| 3.6 — Design Fidelity (Other Pages) | ○ Ready to execute | 0/3 | 0% |
+| 3 — First End-to-End Path | ✓ Complete | 8/8 | 100% |
+| 3.5 — Design Fidelity Sweep | ✓ Complete | 3/3 | 100% |
+| 3.6 — Design Fidelity (Other Pages) | ✓ Complete (2026-04-28) | 3/3 | 100% |
 | 4 — Streaming + Tweaks + Open + Export | ○ Not started | 0/0 | 0% |
 
 **Overall:** 15/50 requirements verified · ████░░░░░░ 30%
@@ -77,13 +77,12 @@ See: `.planning/PROJECT.md` (updated 2026-04-26)
 
 ## Next Step
 
-1. Commit the Phase 3.5 working-tree changes and summaries.
-2. Decide whether to clean up the remaining untracked repo-local workflow directories (`.codex/`, `.cursor/`, `.rtk/`, `dist/`) before the next execution slice.
-3. Run `/gsd-discuss-phase 3.6` then `/gsd-plan-phase 3.6` to extend the design-fidelity sweep to the new-presentation and viewer pages.
-4. Start Phase 4 planning/execution after Phase 3.6 verifies.
+1. Re-render the app and walk through the 8 pending items in `03.6-HUMAN-UAT.md` (visual side-by-side checks against `design/`, splitter snap, first-launch ratio, reload flash, slide-pager bridge, dark empty-state, titlebar gate). Use `/gsd-verify-work 03.6` to record outcomes.
+2. Run `/gsd-discuss-phase 4` then `/gsd-plan-phase 4` to scope the v1 feature set (streaming chat polish, Tweaks, open-existing, export, keyboard).
+3. Optional cleanup: untracked repo-local workflow directories (`.codex/`, `.cursor/`, `.rtk/`, `dist/`).
 
-**Current Phase:** 03.6
-**Next recommended run:** `/gsd-plan-phase 3.6`
+**Current Phase:** 04 (next up)
+**Next recommended run:** `/gsd-discuss-phase 4`
 
 Wave 1 completed on 2026-04-27 with Plans `03-01`, `03-02`, and `03-03`.
 Wave 2 completed on 2026-04-27 with Plans `03-04`, `03-05`, and `03-06`.
@@ -121,3 +120,6 @@ Phase 2 also surfaced and fixed two real defects during UAT: preload `.cjs` exte
 *Phase 3.5 inserted: 2026-04-27 (design-fidelity sweep — 14 amendments D-71..D-84 drafted in 03.5-CONTEXT.md; targets paper interior, editorial gallery, composer masthead, light-glass chat, display-font utilities, local font bundling)*
 *Phase 3.5 execution: 2026-04-27 (03.5-01 local fonts + paper shell, 03.5-02 editorial gallery + regression banner, 03.5-03 composer masthead + chat glass; lint/typecheck/package passed after sandboxed package retry)*
 *Phase 3.6 inserted: 2026-04-27 (extend design fidelity to other pages — new-presentation composer + viewer/workspace; scope confirmed in `/gsd-discuss-phase 3.6`)*
+*Phase 3.6 executed: 2026-04-28 (Wave 1: 03.6-01 Composer fresh-mode rewrite; Wave 2: 03.6-02 workspace edge-to-edge + ChatHeader + Splitter snap, 03.6-03 viewer dark chrome + postMessage bridge; lint/typecheck/package green; 22/22 must-haves verified at code level)*
+*Phase 3.6 gap closure (inline): 2026-04-28 (G-01 dedicated 'fresh' view + standalone Composer routing; iteration composer dropped vestigial speaker-notes checkbox + /deck preview; pre-phase design sweep applied — sticky titlebar, Create-New chip removed, CreateNewButton.tsx deleted)*
+*Phase 3.6 verification: 2026-04-28 (status human_needed; 03.6-HUMAN-UAT.md persists with 8 pending visual/interactive items; user approved phase completion pending those checks)*
