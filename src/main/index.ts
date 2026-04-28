@@ -375,7 +375,15 @@ if (!ownsLock) {
         return { ok: true };
       },
       fileReveal: async (absPath: string) => {
-        if (typeof absPath !== 'string' || absPath.length === 0) return { ok: false };
+        const outputRoot = path.join(repoRoot, 'output') + path.sep;
+        if (
+          typeof absPath !== 'string' ||
+          absPath.length === 0 ||
+          !path.isAbsolute(absPath) ||
+          !absPath.startsWith(outputRoot)
+        ) {
+          return { ok: false };
+        }
         try {
           shell.showItemInFolder(absPath);
           void logLine('INFO', '[file]', `reveal absPath=${absPath}`);
