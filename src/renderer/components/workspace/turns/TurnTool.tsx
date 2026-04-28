@@ -98,8 +98,9 @@ export function TurnTool({
   function onClick(): void {
     if (turn.toolKind !== 'edit') return;
     if (!deckPath) {
-      // TODO(04-05): non-deck file reveal lands when export:reveal IPC ships.
-      // Will call window.electronAPI.exportReveal?.(absPath) → main shell.showItemInFolder(absPath).
+      // D-120: .pptx reveal is single-source-of-truth via ExportToast; do NOT add a Reveal here.
+      // The deckPath regex above (output/<slug>/presentation.html$) does not match .pptx,
+      // so .pptx file rows naturally fall through to this no-op branch.
       return;
     }
     const target = deckJumpTarget(turn);

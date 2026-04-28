@@ -6,6 +6,7 @@
 
 import type { ReactElement, RefObject } from 'react';
 import { useViewerStore } from '../../store/viewer-store';
+import { ExportButton } from '../viewer/ExportButton';
 import { TweaksToggle } from '../viewer/TweaksToggle';
 import { ReloadFlashChip } from './ReloadFlashChip';
 import { SlidePager } from './SlidePager';
@@ -17,8 +18,8 @@ export interface ViewerToolbarProps {
 }
 
 export function ViewerToolbar({ slug, iframeRef, flashing }: ViewerToolbarProps): ReactElement {
-  // D-114 — TweaksToggle sits between the flex spacer and the SlidePager.
-  // Future ExportButton (04-05) will land between TweaksToggle and SlidePager.
+  // D-114 — sequence: folder + path → reload-flash chip → [flex spacer]
+  // → TweaksToggle → ExportButton → SlidePager.
   const currentPort = useViewerStore((state) => state.currentPort);
   return (
     <div
@@ -63,6 +64,7 @@ export function ViewerToolbar({ slug, iframeRef, flashing }: ViewerToolbarProps)
       <ReloadFlashChip flashing={flashing} />
       <span style={{ flex: 1 }} />
       <TweaksToggle slug={slug} iframeRef={iframeRef} port={currentPort} />
+      <ExportButton slug={slug} />
       <SlidePager slug={slug} iframeRef={iframeRef} />
     </div>
   );

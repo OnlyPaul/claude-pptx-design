@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } 
 import { useSessionStatusStore } from '../../store/session-status-store';
 import { useViewerStore } from '../../store/viewer-store';
 import { useWorkspaceStore, type ViewerStateName } from '../../store/workspace-store';
+import { ExportToast } from '../viewer/ExportToast';
 import { ViewerToolbar } from './ViewerToolbar';
 
 interface ViewerProps {
@@ -262,6 +263,8 @@ export function Viewer({ slug }: ViewerProps): ReactElement {
             </button>
           </div>
         ) : null}
+
+        <ExportToast slug={slug} />
 
         {iframeSrc ? (
           <iframe
