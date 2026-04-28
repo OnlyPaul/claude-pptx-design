@@ -349,6 +349,7 @@ export function Chat({ slug }: ChatProps): ReactElement {
           case 'user':
             return <TurnUser key={turn.id} turn={turn} />;
           case 'assistant':
+            // CHAT-V2-01 (message edit/retry): NOT implemented in v1. ACP does not expose this. See docs/known-limitations.md.
             return <TurnAssistant key={turn.id} turn={turn} cancelRequested={cancelRequested} />;
           case 'tool':
             return (
