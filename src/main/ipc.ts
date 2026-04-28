@@ -86,6 +86,12 @@ export interface TranscriptSnapshot {
   turns: unknown[];
 }
 
+/** 04-05 (D-120) — payload pushed to renderer when an export completes. */
+export interface ExportDetectedPayload {
+  slug: string;
+  absPath: string;
+}
+
 /** All channel names. NEVER reference these as string literals from main. */
 export const CHANNELS = {
   // Request/response - ipcRenderer.invoke
@@ -98,6 +104,7 @@ export const CHANNELS = {
   transcriptWrite: 'transcript:write',
   openExisting: 'workspace:open-existing',
   tweaksSetKeys: 'tweaks:set-keys',
+  exportReveal: 'export:reveal',
   serverGetPort: 'server:get-port',
   // Push - webContents.send
   acpChunk: 'acp:chunk',
@@ -106,6 +113,7 @@ export const CHANNELS = {
   viewerReload: 'viewer:reload',
   serverReady: 'server:ready',
   tweaksNotice: 'tweaks:notice',
+  exportDetected: 'export:detected',
   // Phase 3 - request/response
   bootstrapProbe: 'bootstrap:probe',
   bootstrapInstall: 'bootstrap:install',
@@ -146,6 +154,7 @@ export interface IpcDeps {
     slug: string,
   ) => Promise<{ ok: boolean; transcript: TranscriptSnapshot | null; handoff?: string }>;
   tweaksSetKeys?: (slug: string, edits: Record<string, unknown>) => Promise<{ ok: boolean }>;
+  exportReveal?: (absPath: string) => Promise<{ ok: boolean }>;
   bootstrapProbe?: () => Promise<BootstrapStatusPayload>;
   bootstrapInstall?: (dep: DepName) => Promise<{ ok: boolean }>;
   bootstrapCancelInstall?: (dep: DepName) => Promise<{ ok: boolean }>;
@@ -203,6 +212,10 @@ export function registerIpc(deps: IpcDeps): void {
   });
   ipcMain.handle(CHANNELS.tweaksSetKeys, async (_e, slug: string, edits: Record<string, unknown>) => {
     if (deps.tweaksSetKeys) return deps.tweaksSetKeys(slug, edits);
+    return { ok: false };
+  });
+  ipcMain.handle(CHANNELS.exportReveal, async (_e, absPath: string) => {
+    if (deps.exportReveal) return deps.exportReveal(absPath);
     return { ok: false };
   });
   ipcMain.handle(CHANNELS.bootstrapProbe, async () => {

@@ -3,7 +3,7 @@
 import path from 'node:path';
 import { promises as fsp, type Dirent } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { app, BrowserWindow, type WebContents } from 'electron';
+import { app, BrowserWindow, shell, type WebContents } from 'electron';
 import {
   acquireAcpSession,
   cancelTurn,
@@ -372,6 +372,20 @@ if (!ownsLock) {
       tweaksSetKeys: async (slug: string, edits: Record<string, unknown>) => {
         tweaksSetKeys(slug, edits);
         return { ok: true };
+      },
+      // 04-05 (D-120) — Reveal a .pptx file in the OS file manager.
+      // Electron `shell.showItemInFolder` is cross-platform (macOS Finder
+      // selection, Windows Explorer /select, Linux best-effort xdg).
+      exportReveal: async (absPath: string) => {
+        if (typeof absPath !== 'string' || absPath.length === 0) return { ok: false };
+        try {
+          shell.showItemInFolder(absPath);
+          void logLine('INFO', '[export]', `reveal absPath=${absPath}`);
+          return { ok: true };
+        } catch (err) {
+          void logLine('WARN', '[export]', `reveal failed: ${String(err)}`);
+          return { ok: false };
+        }
       },
       bootstrapProbe: async () => snapshotBootstrapStatus(),
       bootstrapInstall: async (dep: DepName) => {

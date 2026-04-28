@@ -30,6 +30,7 @@ import {
   type RpcEnvelope,
   spawnAcpBridge,
 } from './acp-bridge.js';
+import { detectExportPath } from './export-detector.js';
 import {
   createSessionState,
   isIdle,
@@ -498,6 +499,25 @@ function handleFrame(rt: AcpSessionRuntime, frame: RpcEnvelope): void {
               `[acp:${rt.slug}]`,
               `session:status emitted state=${entry.activity.state}`,
             );
+          }
+        }
+        // 04-05 (D-120) — tap completed tool results for `.pptx` paths.
+        // Reuses the existing pushToRenderer fan-out (PATTERNS.md: "tap the
+        // existing event emitter; do not re-plumb"). Tier-1 detection only —
+        // we run the detector exclusively on `status === 'completed'`.
+        if (status === 'completed') {
+          const u = update as unknown as {
+            rawOutput?: unknown;
+            content?: unknown;
+          };
+          const absPath = detectExportPath({ rawOutput: u?.rawOutput, content: u?.content });
+          if (absPath) {
+            pushToRenderer(
+              CHANNELS.exportDetected,
+              { slug: rt.slug, absPath },
+              rt.getMainWebContents,
+            );
+            void logLine('INFO', `[acp:${rt.slug}]`, `export:detected absPath=${absPath}`);
           }
         }
       } else {
