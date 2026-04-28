@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-export type AppView = 'bootstrap' | 'gallery' | 'workspace';
+export type AppView = 'bootstrap' | 'gallery' | 'fresh' | 'workspace';
 
 export interface AppShellState {
   view: AppView;

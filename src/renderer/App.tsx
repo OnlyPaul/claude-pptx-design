@@ -2,6 +2,7 @@ import { useEffect, type ReactElement } from 'react';
 import { BootstrapView } from './components/bootstrap/BootstrapView';
 import { Titlebar } from './components/chrome/Titlebar';
 import { GalleryView } from './components/gallery/GalleryView';
+import { Composer } from './components/workspace/Composer';
 import { WorkspaceView } from './components/workspace/WorkspaceView';
 import { useAppShellStore } from './store/app-shell';
 import { useSessionStatusStore } from './store/session-status-store';
@@ -35,7 +36,7 @@ export default function App(): ReactElement {
   const onAllRequiredGreen = (): void => setView('gallery');
   const onCreateNewDeck = (): void => {
     useAppShellStore.getState().setActiveSlug(null);
-    useAppShellStore.getState().setView('workspace');
+    useAppShellStore.getState().setView('fresh');
   };
   const deckTitle = activeSlug ?? undefined;
 
@@ -67,6 +68,7 @@ export default function App(): ReactElement {
       >
         {view === 'bootstrap' && <BootstrapView onAllRequiredGreen={onAllRequiredGreen} />}
         {view === 'gallery' && <GalleryView onCreateNew={onCreateNewDeck} />}
+        {view === 'fresh' && <Composer />}
         {view === 'workspace' && <WorkspaceView />}
       </main>
     </div>

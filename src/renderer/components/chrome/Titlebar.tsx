@@ -8,7 +8,7 @@ type ChromeStyle = CSSProperties & {
 };
 
 export interface TitlebarProps {
-  view: 'bootstrap' | 'gallery' | 'workspace';
+  view: 'bootstrap' | 'gallery' | 'fresh' | 'workspace';
   deckTitle?: string;
   onBackToGallery: () => void;
   onCreateNew: () => void;
@@ -54,7 +54,16 @@ export function Titlebar({
           letterSpacing: '0.08em',
         }}
       >
-        {view === 'workspace' && deckTitle ? deckTitle : 'claude-pptx-design'}
+        {view === 'workspace' && deckTitle
+          ? deckTitle
+          : view === 'fresh'
+            ? (
+                <>
+                  claude-pptx-design{' '}
+                  <span style={{ color: 'var(--ink)', fontWeight: 600 }}>· New presentation</span>
+                </>
+              )
+            : 'claude-pptx-design'}
       </div>
       <div style={{ WebkitAppRegion: 'no-drag' } as ChromeStyle}>
         {showCreate ? <CreateNewButton onClick={onCreateNew} /> : null}
