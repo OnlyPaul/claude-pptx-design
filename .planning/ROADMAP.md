@@ -11,7 +11,7 @@
 
 | # | Phase | Goal | Requirements | Success Criteria |
 |---|-------|------|--------------|------------------|
-| 1 | Foundation | Make the repo uv-managed and scaffold the Electron app shell | 3 | 4 |
+| 1 | Foundation | 4/4 | Complete    | 2026-04-28 |
 | 2 | Transport Backbone | Wire ACP, the localhost file server, the file watcher, and session lifecycle behind a stub renderer — surface protocol surprises before UI blocks on them | 12 | 5 |
 | 3 | First End-to-End Path | Blocking bootstrap, gallery, new-deck composer, viewer shell — a user can create a deck through the GUI | 19 | 5 |
 | 3.5 | Design Fidelity Sweep | Close load-bearing visual gaps between Phase-3 build and `design/` prototype: paper interior, editorial gallery, composer masthead, chip restoration, light-glass chat surface, display-font utilities | 0 (refines existing) | 4 |
@@ -95,7 +95,7 @@
 4. Slide picker → slide N → file change → reload → still on slide N
 5. Closing a deck while a tool call is in flight does NOT kill the ACP child; teardown happens when the tool completes
 
-**Plans:** 8 plans
+**Plans:** 4/4 plans complete
 
 **Execution plans:**
 
@@ -345,7 +345,7 @@ Plans:
 
 **Depends on:** Phases 1, 2, 3, 3.5, 3.6.
 
-**Plans (planned 2026-04-28 — 6 plans across 3 waves):**
+**Plans (planned 2026-04-28 — 7 plans across 4 waves, including post-verification gap closure):**
 
 **Wave 1**
 - `04-01` — Rich Turn renderer + per-tool cards + markdown setup (D-105) → WORKSPACE-02, CHAT-01
@@ -358,6 +358,9 @@ Plans:
 - `04-04` ✓ — Tweaks bridge: TweaksToggle + EDITMODE writer + ACP notice (D-114..D-118) → TWEAKS-01..05 *(executed 2026-04-28)*
 - `04-05` ✓ — Export flow: ExportButton + ExportToast + export-detector + Reveal IPC (D-119, D-120) → EXPORT-01, EXPORT-02 *(executed 2026-04-28)*
 - `04-06` ✓ — Keyboard model + Cmd+B chat collapse + DEF-01/DEF-02 fixes (D-121, D-122 + DEF-01, DEF-02) → KBD-01 *(executed 2026-04-28)*
+
+**Wave 4** *(post-verification gap closure)*
+- `04-07` ✓ — OPEN-01/KBD-01/CHAT-01 contract closure: forced fresh open-existing session path, Cmd/Ctrl+B back-to-gallery remap, generic `file:reveal` IPC for non-deck artifact reveal *(executed 2026-04-29)*
 
 **Cross-cutting constraints (must_haves shared by ≥2 plans):**
 - D-46 (P2): `assets/viewer.html` and `assets/deck-stage.js` are off-limits — guarded by `git diff` acceptance criteria in 04-02, 04-04, 04-05.

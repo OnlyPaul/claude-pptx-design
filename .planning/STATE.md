@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 current_phase: 04
-status: Completed Phase 04
-last_updated: "2026-04-28T16:45:38.000Z"
+status: Phase 04 gap closure complete
+last_updated: "2026-04-28T17:24:29Z"
 progress:
   total_phases: 6
-  completed_phases: 6
-  total_plans: 33
-  completed_plans: 33
-  percent: 100
+  completed_phases: 5
+  total_plans: 35
+  completed_plans: 34
+  percent: 97
 ---
 
 # Project State
@@ -35,7 +35,7 @@ See: `.planning/PROJECT.md` (updated 2026-04-26)
 | 3 — First End-to-End Path | ✓ Complete | 8/8 | 100% |
 | 3.5 — Design Fidelity Sweep | ✓ Complete | 3/3 | 100% |
 | 3.6 — Design Fidelity (Other Pages) | ✓ Complete (2026-04-28) | 3/3 | 100% |
-| 4 — Streaming + Tweaks + Open + Export | ✓ Complete (2026-04-28) | 6/6 | 100% |
+| 4 — Streaming + Tweaks + Open + Export | ✓ Complete (2026-04-29) | 7/7 | 100% |
 
 **Overall:** 16/50 requirements verified · ███░░░░░░░ 32%
 *(Phase 1: BOOT-06, BOOT-07, SHELL-01 · Phase 2: ACP-01..06, SESSION-01..02, VIEWER-01..02, LIVE-01..02 · Phase 4: KBD-01)*
@@ -82,7 +82,7 @@ See: `.planning/PROJECT.md` (updated 2026-04-26)
 3. Optional cleanup: untracked repo-local workflow directories (`.codex/`, `.cursor/`, `.rtk/`, `dist/`).
 
 **Current Phase:** 04
-**Next recommended run:** `/gsd-discuss-phase 4`
+**Next recommended run:** `/gsd-verify-work 04`
 
 Wave 1 completed on 2026-04-27 with Plans `03-01`, `03-02`, and `03-03`.
 Wave 2 completed on 2026-04-27 with Plans `03-04`, `03-05`, and `03-06`.
@@ -124,3 +124,4 @@ Phase 2 also surfaced and fixed two real defects during UAT: preload `.cjs` exte
 *Phase 3.6 gap closure (inline): 2026-04-28 (G-01 dedicated 'fresh' view + standalone Composer routing; iteration composer dropped vestigial speaker-notes checkbox + /deck preview; pre-phase design sweep applied — sticky titlebar, Create-New chip removed, CreateNewButton.tsx deleted)*
 *Phase 3.6 verification: 2026-04-28 (status human_needed; 03.6-HUMAN-UAT.md persists with 8 pending visual/interactive items; user approved phase completion pending those checks)*
 *Phase 4 execution: 2026-04-28 (Wave 1: 04-01 rich Turn renderer; Wave 2: 04-02 streaming polish, 04-03 transcript persistence; Wave 3: 04-04 Tweaks bridge, 04-05 Export flow, 04-06 keyboard model + DEF-01/DEF-02 fixes — 6/6 plans complete)*
+*Phase 4 gap closure: 2026-04-29 (04-07 executed: OPEN-01 fresh-session open-existing path, KBD-01 Cmd/Ctrl+B back-to-gallery alignment, CHAT-01 non-deck artifact reveal via file:reveal IPC; lint/typecheck/package all green)*

@@ -51,14 +51,14 @@ Requirements for the initial release. Each maps to a roadmap phase (filled in by
 - [ ] **WORKSPACE-01**: Active deck view is a two-pane layout: chat (left) + viewer (right)
 - [ ] **WORKSPACE-02**: Chat pane streams user messages, assistant reasoning/output, tool calls, and file artifact references in real time
 - [ ] **WORKSPACE-03**: Viewer pane embeds the deck following `assets/viewer.html` contract: deck iframe, slide navigation, presenter notes, fullscreen present mode
-- [ ] **CHAT-01**: Assistant messages render markdown, fenced code blocks, tool-call cards, and file artifact links (with click-to-open behavior routing through main → reveal in OS file manager)
+- [x] **CHAT-01**: Assistant messages render markdown, fenced code blocks, tool-call cards, and file artifact links (with click-to-open behavior routing through main → reveal in OS file manager)
 - [ ] **CHAT-02**: A stop/interrupt button is present whenever the agent is streaming or running a tool call; clicking it cancels the in-flight operation
 - [ ] **CHAT-03**: Each message has a hover-revealed "copy" affordance that copies plain text to the clipboard
 - [ ] **CHAT-04**: Chat auto-scrolls to the latest message; user-initiated scroll-up pauses auto-scroll and surfaces a "jump to latest" pill when new messages arrive
 
 ### Open Existing Deck + Session Continuity
 
-- [ ] **OPEN-01**: Opening an existing deck from the gallery starts a *fresh* ACP session and sends a deck-context handoff (workspace root, deck path, known artifacts, instruction to inspect the existing deck before editing) as the first message
+- [x] **OPEN-01**: Opening an existing deck from the gallery starts a *fresh* ACP session and sends a deck-context handoff (workspace root, deck path, known artifacts, instruction to inspect the existing deck before editing) as the first message
 - [ ] **OPEN-02**: When a deck is reopened, the persisted per-deck transcript is displayed in the chat pane for continuity, even though the underlying ACP session is fresh *(transcript storage format and location are defined in plan-phase 4 — default proposal: `output/<slug>/.transcript.json`)*
 - [x] **SESSION-01**: Idle ACP sessions are kept warm for a short TTL (~120s) after navigating to gallery, then shut down cleanly; warm sessions skip cold-start latency on re-open
 - [x] **SESSION-02**: Active generation, verification, or export is never killed silently — TTL teardown defers until `ActivityState.isIdle()` returns true; UI may show a "finishing up…" banner during this window
@@ -185,7 +185,7 @@ Explicitly excluded. Documented to prevent scope creep.
 | SESSION-03 | Phase 3 | Pending |
 | SESSION-04 | Phase 3 | Pending |
 | WORKSPACE-02 | Phase 4 | Pending |
-| CHAT-01 | Phase 4 | Pending |
+| CHAT-01 | Phase 4 | Implemented (04-07) |
 | CHAT-02 | Phase 4 | Pending |
 | CHAT-03 | Phase 4 | Pending |
 | CHAT-04 | Phase 4 | Pending |
@@ -195,7 +195,7 @@ Explicitly excluded. Documented to prevent scope creep.
 | TWEAKS-03 | Phase 4 | Implemented (04-04) |
 | TWEAKS-04 | Phase 4 | Implemented (04-04) |
 | TWEAKS-05 | Phase 4 | Implemented (04-04) |
-| OPEN-01 | Phase 4 | Pending |
+| OPEN-01 | Phase 4 | Implemented (04-07) |
 | OPEN-02 | Phase 4 | Pending |
 | EXPORT-01 | Phase 4 | Pending |
 | EXPORT-02 | Phase 4 | Pending |
