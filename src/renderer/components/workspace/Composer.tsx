@@ -472,36 +472,7 @@ export function Composer(): ReactElement {
               padding: '12px 16px 14px',
             }}
           >
-            <label
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 8,
-                font: '500 12px/1 var(--sans-font)',
-                color: 'var(--muted)',
-                cursor: 'pointer',
-              }}
-            >
-              <input
-                type="checkbox"
-                checked={includeSpeakerNotes}
-                onChange={(event) => setIncludeSpeakerNotes(event.target.checked)}
-              />
-              Include speaker notes
-            </label>
-            <div
-              style={{
-                flex: 1,
-                minWidth: 0,
-                font: '400 12px/1.5 var(--mono-font)',
-                color: 'var(--muted)',
-                whiteSpace: 'nowrap',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-              }}
-            >
-              {preview}
-            </div>
+            <span style={{ flex: 1 }} />
             <button
               type="button"
               onClick={() => {
