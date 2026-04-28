@@ -220,13 +220,15 @@ export function Chat({ slug }: ChatProps): ReactElement {
               key={entry.id}
               style={{
                 alignSelf: 'flex-end',
-                maxWidth: '88%',
-                padding: '10px 12px',
-                borderRadius: 16,
-                background: 'var(--accent-soft)',
-                color: 'var(--ink)',
-                font: '400 14px/1.55 var(--sans-font)',
+                maxWidth: '85%',
+                padding: '10px 14px',
+                borderRadius: 14,
+                background: 'var(--ink)',
+                color: '#fff',
+                font: '400 13px/1.5 var(--sans-font)',
                 whiteSpace: 'pre-wrap',
+                boxShadow:
+                  '0 1px 0 rgba(255,255,255,0.08) inset, 0 1px 2px rgba(0,0,0,0.12)',
               }}
             >
               {entry.text}

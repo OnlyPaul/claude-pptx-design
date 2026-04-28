@@ -9,6 +9,8 @@ const MIN_CHAT_PX = 320;
 const MIN_VIEWER_PX = 640;
 const RATIO_MIN = 0.20;
 const RATIO_MAX = 0.70;
+const SNAP_TARGET_PX = 360;
+const SNAP_RADIUS_PX = 20;
 
 function clamp(proposed: number, containerWidth: number): number {
   if (containerWidth <= 0) {
@@ -20,6 +22,22 @@ function clamp(proposed: number, containerWidth: number): number {
   const lower = Math.max(RATIO_MIN, minByChat);
   const upper = Math.min(RATIO_MAX, maxByViewer);
   return Math.max(lower, Math.min(upper, proposed));
+}
+
+/**
+ * D-96 part 2: 360px snap zone. Runs clamp() FIRST, then if the clamped result
+ * lands within ±20px of 360px, snaps to 360px (re-applying clamp to honor
+ * MIN_CHAT_PX/MIN_VIEWER_PX). Snap operates STRICTLY INSIDE clamp's output —
+ * never as an equality bypass (RESEARCH Pitfall 6).
+ */
+function clampWithSnap(proposed: number, containerWidth: number): number {
+  const clamped = clamp(proposed, containerWidth);
+  if (containerWidth <= 0) return clamped;
+  const proposedPx = clamped * containerWidth;
+  if (Math.abs(proposedPx - SNAP_TARGET_PX) <= SNAP_RADIUS_PX) {
+    return clamp(SNAP_TARGET_PX / containerWidth, containerWidth);
+  }
+  return clamped;
 }
 
 export function Splitter({ containerWidth }: SplitterProps): ReactElement {
@@ -37,7 +55,7 @@ export function Splitter({ containerWidth }: SplitterProps): ReactElement {
   const onMouseMove = useCallback(
     (event: MouseEvent) => {
       if (!draggingRef.current || containerWidth <= 0) return;
-      setWorkspaceSplit(clamp(event.clientX / containerWidth, containerWidth));
+      setWorkspaceSplit(clampWithSnap(event.clientX / containerWidth, containerWidth));
     },
     [containerWidth, setWorkspaceSplit],
   );
@@ -73,14 +91,14 @@ export function Splitter({ containerWidth }: SplitterProps): ReactElement {
       const step = 8 / containerWidth;
       if (event.key === 'ArrowLeft') {
         event.preventDefault();
-        const next = clamp(workspaceSplit - step, containerWidth);
+        const next = clampWithSnap(workspaceSplit - step, containerWidth);
         setWorkspaceSplit(next);
         commit(next);
         return;
       }
       if (event.key === 'ArrowRight') {
         event.preventDefault();
-        const next = clamp(workspaceSplit + step, containerWidth);
+        const next = clampWithSnap(workspaceSplit + step, containerWidth);
         setWorkspaceSplit(next);
         commit(next);
       }
