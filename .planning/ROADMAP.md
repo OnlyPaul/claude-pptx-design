@@ -289,8 +289,8 @@ Plans:
 
 Plans:
 - [x] 03.6-01-PLAN.md — composer fresh-mode rewrite: layered glass-strong card, masthead with eyebrow + display headline (line break before "to", accent on "present"), 4-card starter brief grid, speaker-notes pill toggle that prepends `--use-speak-notes`, Start→Send label flip, command preview chip with ⌘↵ hint, ← Library back chip, fade-up keyframe utility (NEW-01, NEW-02, COMPOSER-01, COMPOSER-02)
-- [ ] 03.6-02-PLAN.md — workspace edge-to-edge: drop 24px padding/radius/shadow on panes, ChatHeader with deck slug + ACP status dot, Splitter snap-to-360px inside existing clamp, first-launch reflow to 360px chat, dark user-message bubbles, Titlebar back-button hidden on workspace (WORKSPACE-01, SHELL-02, SHELL-03)
-- [ ] 03.6-03-PLAN.md — viewer dark chrome + postMessage bridge: dark gradient background, 44px toolbar with folder icon + mono path + slide pager, server-side bridge inject middleware, reload flash chip on viewer:reload, dark-context empty/loading/error states (WORKSPACE-03, VIEWER-03, VIEWER-04)
+- [x] 03.6-02-PLAN.md — workspace edge-to-edge: drop 24px padding/radius/shadow on panes, ChatHeader with deck slug + ACP status dot, Splitter snap-to-360px inside existing clamp, first-launch reflow to 360px chat, dark user-message bubbles, Titlebar back-button hidden on workspace (WORKSPACE-01, SHELL-02, SHELL-03)
+- [x] 03.6-03-PLAN.md — viewer dark chrome + postMessage bridge: dark gradient background, 44px toolbar with folder icon + mono path + slide pager, server-side bridge inject middleware, reload flash chip on viewer:reload, dark-context empty/loading/error states (WORKSPACE-03, VIEWER-03, VIEWER-04)
 
 **Cross-cutting constraints:**
 - Inherits all 3.5 cross-cutting constraints: paper interior, local font bundling with `font-variation-settings`, no aurora as app body, `--paper`/`--rule`/`--glass*` tokens, `assets/viewer.html` and `assets/deck-stage.js` remain off-limits.
