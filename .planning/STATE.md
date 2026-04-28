@@ -4,13 +4,13 @@ milestone: v1.0
 milestone_name: milestone
 current_phase: "04"
 status: ready_to_execute
-last_updated: "2026-04-28T16:30:00Z"
+last_updated: "2026-04-28T17:10:00Z"
 progress:
   total_phases: 6
   completed_phases: 5
   total_plans: 33
-  completed_plans: 28
-  percent: 85
+  completed_plans: 29
+  percent: 88
 ---
 
 # Project State
@@ -35,7 +35,7 @@ See: `.planning/PROJECT.md` (updated 2026-04-26)
 | 3 — First End-to-End Path | ✓ Complete | 8/8 | 100% |
 | 3.5 — Design Fidelity Sweep | ✓ Complete | 3/3 | 100% |
 | 3.6 — Design Fidelity (Other Pages) | ✓ Complete (2026-04-28) | 3/3 | 100% |
-| 4 — Streaming + Tweaks + Open + Export | ▶ In progress | 4/6 | 67% |
+| 4 — Streaming + Tweaks + Open + Export | ▶ In progress | 5/6 | 83% |
 
 **Overall:** 15/50 requirements verified · ████░░░░░░ 30%
 *(Phase 1: BOOT-06, BOOT-07, SHELL-01 · Phase 2: ACP-01..06, SESSION-01..02, VIEWER-01..02, LIVE-01..02)*
@@ -123,4 +123,4 @@ Phase 2 also surfaced and fixed two real defects during UAT: preload `.cjs` exte
 *Phase 3.6 executed: 2026-04-28 (Wave 1: 03.6-01 Composer fresh-mode rewrite; Wave 2: 03.6-02 workspace edge-to-edge + ChatHeader + Splitter snap, 03.6-03 viewer dark chrome + postMessage bridge; lint/typecheck/package green; 22/22 must-haves verified at code level)*
 *Phase 3.6 gap closure (inline): 2026-04-28 (G-01 dedicated 'fresh' view + standalone Composer routing; iteration composer dropped vestigial speaker-notes checkbox + /deck preview; pre-phase design sweep applied — sticky titlebar, Create-New chip removed, CreateNewButton.tsx deleted)*
 *Phase 3.6 verification: 2026-04-28 (status human_needed; 03.6-HUMAN-UAT.md persists with 8 pending visual/interactive items; user approved phase completion pending those checks)*
-*Phase 4 execution: 2026-04-28 (Wave 1: 04-01 rich Turn renderer; Wave 2: 04-02 streaming polish, 04-03 transcript persistence; Wave 3: 04-04 Tweaks bridge — 4/6 plans done; 04-05 Export + 04-06 Keyboard remaining)*
+*Phase 4 execution: 2026-04-28 (Wave 1: 04-01 rich Turn renderer; Wave 2: 04-02 streaming polish, 04-03 transcript persistence; Wave 3: 04-04 Tweaks bridge, 04-05 Export flow — 5/6 plans done; 04-06 Keyboard remaining)*
