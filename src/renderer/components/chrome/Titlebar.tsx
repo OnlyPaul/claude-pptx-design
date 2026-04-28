@@ -1,6 +1,5 @@
 import type { CSSProperties, ReactElement } from 'react';
 import { BackToGalleryButton } from './BackToGalleryButton';
-import { CreateNewButton } from './CreateNewButton';
 
 type ChromeStyle = CSSProperties & {
   WebkitAppRegion?: 'drag' | 'no-drag';
@@ -11,37 +10,40 @@ export interface TitlebarProps {
   view: 'bootstrap' | 'gallery' | 'fresh' | 'workspace';
   deckTitle?: string;
   onBackToGallery: () => void;
-  onCreateNew: () => void;
 }
 
 export function Titlebar({
   view,
   deckTitle,
   onBackToGallery,
-  onCreateNew,
 }: TitlebarProps): ReactElement {
   const isMac = navigator.userAgent.includes('Mac');
   const height = isMac ? 38 : 44;
   const showBack = view !== 'workspace' && view !== 'bootstrap';
-  const showCreate = view === 'gallery' || view === 'workspace';
 
   const headerStyle: ChromeStyle = {
+    position: 'sticky',
+    top: 0,
+    zIndex: 20,
+    flexShrink: 0,
     height,
     display: 'flex',
     alignItems: 'center',
     gap: '12px',
-    padding: isMac ? '0 16px 0 80px' : '0 16px',
+    justifyContent: 'space-between',
+    padding: isMac ? '0 20px 0 80px' : '0 20px',
     background:
-      'linear-gradient(180deg, rgba(255, 255, 255, 0.78), rgba(245, 246, 249, 0.92))',
-    backdropFilter: 'blur(20px) saturate(1.4)',
-    WebkitBackdropFilter: 'blur(20px) saturate(1.4)',
+      'linear-gradient(180deg, rgba(255, 255, 255, 0.88), rgba(245, 246, 249, 0.94))',
+    backdropFilter: 'blur(24px) saturate(1.5)',
+    WebkitBackdropFilter: 'blur(24px) saturate(1.5)',
     borderBottom: '0.5px solid var(--rule)',
+    boxShadow: '0 6px 20px rgba(14, 17, 25, 0.04)',
     WebkitAppRegion: 'drag',
   };
 
   return (
     <header style={headerStyle}>
-      <div style={{ WebkitAppRegion: 'no-drag' } as ChromeStyle}>
+      <div style={{ minWidth: 120, WebkitAppRegion: 'no-drag' } as ChromeStyle}>
         <BackToGalleryButton onClick={onBackToGallery} visible={showBack} />
       </div>
       <div
@@ -65,9 +67,7 @@ export function Titlebar({
               )
             : 'claude-pptx-design'}
       </div>
-      <div style={{ WebkitAppRegion: 'no-drag' } as ChromeStyle}>
-        {showCreate ? <CreateNewButton onClick={onCreateNew} /> : null}
-      </div>
+      <div style={{ minWidth: 120 }} />
     </header>
   );
 }

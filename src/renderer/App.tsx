@@ -56,7 +56,6 @@ export default function App(): ReactElement {
         view={view}
         {...(deckTitle ? { deckTitle } : {})}
         onBackToGallery={goToGallery}
-        onCreateNew={onCreateNewDeck}
       />
       <main
         style={{
