@@ -22,7 +22,7 @@ export function Titlebar({
 }: TitlebarProps): ReactElement {
   const isMac = navigator.userAgent.includes('Mac');
   const height = isMac ? 38 : 44;
-  const showBack = view === 'workspace';
+  const showBack = view !== 'workspace' && view !== 'bootstrap';
   const showCreate = view === 'gallery' || view === 'workspace';
 
   const headerStyle: ChromeStyle = {
