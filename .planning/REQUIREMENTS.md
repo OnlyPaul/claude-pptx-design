@@ -89,7 +89,7 @@ Requirements for the initial release. Each maps to a roadmap phase (filled in by
 
 ### Keyboard
 
-- [ ] **KBD-01**: Core keyboard shortcuts are wired: `Cmd/Ctrl+N` (new deck), `←/→` (slide nav in viewer), `F` (fullscreen present), `Esc` (exit fullscreen / dismiss modals), `Cmd/Ctrl+,` (preferences), `Cmd/Ctrl+B` (back to gallery)
+- [x] **KBD-01**: Core keyboard shortcuts are wired: `Cmd/Ctrl+N` (new deck), `←/→` (slide nav in viewer), `F` (fullscreen present), `Esc` (exit fullscreen / dismiss modals), `Cmd/Ctrl+,` (preferences), `Cmd/Ctrl+B` (back to gallery)
 
 ## v2 Requirements
 
@@ -199,7 +199,7 @@ Explicitly excluded. Documented to prevent scope creep.
 | OPEN-02 | Phase 4 | Pending |
 | EXPORT-01 | Phase 4 | Pending |
 | EXPORT-02 | Phase 4 | Pending |
-| KBD-01 | Phase 4 | Pending |
+| KBD-01 | Phase 4 | Implemented (04-06) |
 
 **Coverage:**
 - v1 requirements: 50 total

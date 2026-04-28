@@ -307,7 +307,7 @@ Plans:
 
 ---
 
-## Phase 4: Streaming + Iteration + Tweaks + Open Existing + Export + Keyboard
+## Phase 4: Streaming + Iteration + Tweaks + Open Existing + Export + Keyboard ✓ Complete (2026-04-28)
 
 **Goal:** Complete the v1 feature set. Each item is independently shippable; together they constitute the polished iteration loop the PRD promises.
 
@@ -357,7 +357,7 @@ Plans:
 **Wave 3** *(blocked on Wave 2 completion; plans run in parallel)*
 - `04-04` ✓ — Tweaks bridge: TweaksToggle + EDITMODE writer + ACP notice (D-114..D-118) → TWEAKS-01..05 *(executed 2026-04-28)*
 - `04-05` ✓ — Export flow: ExportButton + ExportToast + export-detector + Reveal IPC (D-119, D-120) → EXPORT-01, EXPORT-02 *(executed 2026-04-28)*
-- `04-06` — Keyboard model + Cmd+B chat collapse + DEF-01/DEF-02 fixes (D-121, D-122 + DEF-01, DEF-02) → KBD-01
+- `04-06` ✓ — Keyboard model + Cmd+B chat collapse + DEF-01/DEF-02 fixes (D-121, D-122 + DEF-01, DEF-02) → KBD-01 *(executed 2026-04-28)*
 
 **Cross-cutting constraints (must_haves shared by ≥2 plans):**
 - D-46 (P2): `assets/viewer.html` and `assets/deck-stage.js` are off-limits — guarded by `git diff` acceptance criteria in 04-02, 04-04, 04-05.

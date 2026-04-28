@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-current_phase: "04"
-status: ready_to_execute
-last_updated: "2026-04-28T17:10:00Z"
+current_phase: 04
+status: Completed Phase 04
+last_updated: "2026-04-28T16:45:38.000Z"
 progress:
   total_phases: 6
-  completed_phases: 5
+  completed_phases: 6
   total_plans: 33
-  completed_plans: 29
-  percent: 88
+  completed_plans: 33
+  percent: 100
 ---
 
 # Project State
@@ -24,7 +24,7 @@ See: `.planning/PROJECT.md` (updated 2026-04-26)
 
 **Core value:** A user can install the app, complete a guided dependency bootstrap, and ship a finished deck (HTML + PPTX) without ever touching a terminal — with no quality regression vs. the current `/deck` CLI workflow.
 
-**Current focus:** Phase 04 — Streaming + Iteration + Tweaks + Open Existing + Export + Keyboard (next up)
+**Current focus:** Phase 04 — streaming-tweaks-open-export
 
 ## Milestone — v1
 
@@ -35,10 +35,10 @@ See: `.planning/PROJECT.md` (updated 2026-04-26)
 | 3 — First End-to-End Path | ✓ Complete | 8/8 | 100% |
 | 3.5 — Design Fidelity Sweep | ✓ Complete | 3/3 | 100% |
 | 3.6 — Design Fidelity (Other Pages) | ✓ Complete (2026-04-28) | 3/3 | 100% |
-| 4 — Streaming + Tweaks + Open + Export | ▶ In progress | 5/6 | 83% |
+| 4 — Streaming + Tweaks + Open + Export | ✓ Complete (2026-04-28) | 6/6 | 100% |
 
-**Overall:** 15/50 requirements verified · ████░░░░░░ 30%
-*(Phase 1: BOOT-06, BOOT-07, SHELL-01 · Phase 2: ACP-01..06, SESSION-01..02, VIEWER-01..02, LIVE-01..02)*
+**Overall:** 16/50 requirements verified · ███░░░░░░░ 32%
+*(Phase 1: BOOT-06, BOOT-07, SHELL-01 · Phase 2: ACP-01..06, SESSION-01..02, VIEWER-01..02, LIVE-01..02 · Phase 4: KBD-01)*
 
 ## Active Configuration
 
@@ -77,11 +77,11 @@ See: `.planning/PROJECT.md` (updated 2026-04-26)
 
 ## Next Step
 
-1. Re-render the app and walk through the 8 pending items in `03.6-HUMAN-UAT.md` (visual side-by-side checks against `design/`, splitter snap, first-launch ratio, reload flash, slide-pager bridge, dark empty-state, titlebar gate). Use `/gsd-verify-work 03.6` to record outcomes.
-2. Run `/gsd-discuss-phase 4` then `/gsd-plan-phase 4` to scope the v1 feature set (streaming chat polish, Tweaks, open-existing, export, keyboard).
+1. Run `/gsd-verify-work 04` for full Phase 4 manual UAT focus matrix and defect sanity checks.
+2. If verification passes, run `/gsd-complete-milestone` to archive v1 milestone state.
 3. Optional cleanup: untracked repo-local workflow directories (`.codex/`, `.cursor/`, `.rtk/`, `dist/`).
 
-**Current Phase:** 04 (next up)
+**Current Phase:** 04
 **Next recommended run:** `/gsd-discuss-phase 4`
 
 Wave 1 completed on 2026-04-27 with Plans `03-01`, `03-02`, and `03-03`.
@@ -123,4 +123,4 @@ Phase 2 also surfaced and fixed two real defects during UAT: preload `.cjs` exte
 *Phase 3.6 executed: 2026-04-28 (Wave 1: 03.6-01 Composer fresh-mode rewrite; Wave 2: 03.6-02 workspace edge-to-edge + ChatHeader + Splitter snap, 03.6-03 viewer dark chrome + postMessage bridge; lint/typecheck/package green; 22/22 must-haves verified at code level)*
 *Phase 3.6 gap closure (inline): 2026-04-28 (G-01 dedicated 'fresh' view + standalone Composer routing; iteration composer dropped vestigial speaker-notes checkbox + /deck preview; pre-phase design sweep applied — sticky titlebar, Create-New chip removed, CreateNewButton.tsx deleted)*
 *Phase 3.6 verification: 2026-04-28 (status human_needed; 03.6-HUMAN-UAT.md persists with 8 pending visual/interactive items; user approved phase completion pending those checks)*
-*Phase 4 execution: 2026-04-28 (Wave 1: 04-01 rich Turn renderer; Wave 2: 04-02 streaming polish, 04-03 transcript persistence; Wave 3: 04-04 Tweaks bridge, 04-05 Export flow — 5/6 plans done; 04-06 Keyboard remaining)*
+*Phase 4 execution: 2026-04-28 (Wave 1: 04-01 rich Turn renderer; Wave 2: 04-02 streaming polish, 04-03 transcript persistence; Wave 3: 04-04 Tweaks bridge, 04-05 Export flow, 04-06 keyboard model + DEF-01/DEF-02 fixes — 6/6 plans complete)*
