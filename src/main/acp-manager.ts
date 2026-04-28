@@ -115,6 +115,15 @@ interface AcpSessionRuntime {
 const runtimes: Map<string, AcpSessionRuntime> = new Map();
 const crashTimesBySlug: Map<string, number[]> = new Map();
 const terminalFailureSlugs: Set<string> = new Set();
+const lastEmittedBySlug = new Map<
+  string,
+  {
+    code: 'auth-not-configured' | 'spawn-failed' | 'crash' | 'timeout' | 'crash-loop';
+    ts: number;
+  }
+>();
+const loggedDeferralBySlug = new Set<string>();
+const ERROR_DEDUP_WINDOW_MS = 250;
 
 function getMainWebContentsForSlug(slug: string): () => WebContents | null {
   return runtimes.get(slug)?.getMainWebContents ?? (() => null);
@@ -694,6 +703,18 @@ function classifyAndEmitError(
   exitCode: number | null,
   code: 'auth-not-configured' | 'spawn-failed' | 'crash' | 'timeout' | 'crash-loop',
 ): void {
+  const now = Date.now();
+  const last = lastEmittedBySlug.get(slug);
+  if (last && now - last.ts < ERROR_DEDUP_WINDOW_MS) {
+    if (last.code === code) return;
+    // DEF-01: crash-loop and spawn-failed can be emitted for the same root cause
+    // when kill-and-respawn races. Collapse the pair inside the dedup window.
+    const related =
+      (last.code === 'crash-loop' && code === 'spawn-failed') ||
+      (last.code === 'spawn-failed' && code === 'crash-loop');
+    if (related) return;
+  }
+  lastEmittedBySlug.set(slug, { code, ts: now });
   pushToRenderer(
     CHANNELS.acpError,
     { slug, code, stderrTail: stderrTail.slice(-1024), exitCode },
@@ -706,16 +727,25 @@ async function onTtlExpired(slug: string): Promise<void> {
   const entry = getSession(slug);
   if (!entry) return;
   entry.activity.wantsShutdown = true;
-  void logLine('INFO', `[acp:${slug}]`, 'TTL expired - wantsShutdown=true (waiting for idle)');
 
   const POLL_MS = 250;
   const poll = async (): Promise<void> => {
     const e = getSession(slug);
     if (!e) return;
     if (!isIdle(e.activity)) {
+      if (!loggedDeferralBySlug.has(slug)) {
+        const activeToolCallId = e.activity.pendingToolCalls.values().next().value ?? 'unknown';
+        void logLine(
+          'INFO',
+          `[acp:${slug}]`,
+          `teardown deferred - tool call in flight (state=${e.activity.state}, activeToolCallId=${activeToolCallId})`,
+        );
+        loggedDeferralBySlug.add(slug);
+      }
       setTimeout(() => void poll(), POLL_MS);
       return;
     }
+    loggedDeferralBySlug.delete(slug);
 
     const previousState = e.activity.state;
     transition(e.activity, 'SHUTTING_DOWN');

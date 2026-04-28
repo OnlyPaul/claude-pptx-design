@@ -112,6 +112,11 @@ const electronAPI = Object.freeze({
     ipcRenderer.invoke('tweaks:set-keys', slug, edits) as Promise<{ ok: boolean }>,
   exportReveal: (absPath: string) =>
     ipcRenderer.invoke('export:reveal', absPath) as Promise<{ ok: boolean }>,
+  keyboardFullscreen: (action: 'toggle' | 'exit') =>
+    ipcRenderer.invoke('keyboard:fullscreen', action) as Promise<{
+      ok: boolean;
+      fullScreen?: boolean;
+    }>,
   serverGetPort: () => ipcRenderer.invoke('server:get-port') as Promise<number>,
   bootstrapProbe: () =>
     ipcRenderer.invoke('bootstrap:probe') as Promise<BootstrapStatusPayload>,

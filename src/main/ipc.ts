@@ -105,6 +105,7 @@ export const CHANNELS = {
   openExisting: 'workspace:open-existing',
   tweaksSetKeys: 'tweaks:set-keys',
   exportReveal: 'export:reveal',
+  keyboardFullscreen: 'keyboard:fullscreen',
   serverGetPort: 'server:get-port',
   // Push - webContents.send
   acpChunk: 'acp:chunk',
@@ -155,6 +156,7 @@ export interface IpcDeps {
   ) => Promise<{ ok: boolean; transcript: TranscriptSnapshot | null; handoff?: string }>;
   tweaksSetKeys?: (slug: string, edits: Record<string, unknown>) => Promise<{ ok: boolean }>;
   exportReveal?: (absPath: string) => Promise<{ ok: boolean }>;
+  keyboardFullscreen?: (action: 'toggle' | 'exit') => Promise<{ ok: boolean; fullScreen?: boolean }>;
   bootstrapProbe?: () => Promise<BootstrapStatusPayload>;
   bootstrapInstall?: (dep: DepName) => Promise<{ ok: boolean }>;
   bootstrapCancelInstall?: (dep: DepName) => Promise<{ ok: boolean }>;
@@ -216,6 +218,10 @@ export function registerIpc(deps: IpcDeps): void {
   });
   ipcMain.handle(CHANNELS.exportReveal, async (_e, absPath: string) => {
     if (deps.exportReveal) return deps.exportReveal(absPath);
+    return { ok: false };
+  });
+  ipcMain.handle(CHANNELS.keyboardFullscreen, async (_e, action: 'toggle' | 'exit') => {
+    if (deps.keyboardFullscreen) return deps.keyboardFullscreen(action);
     return { ok: false };
   });
   ipcMain.handle(CHANNELS.bootstrapProbe, async () => {

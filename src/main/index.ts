@@ -387,6 +387,19 @@ if (!ownsLock) {
           return { ok: false };
         }
       },
+      keyboardFullscreen: async (action: 'toggle' | 'exit') => {
+        const win = BrowserWindow.getFocusedWindow();
+        if (!win) return { ok: false };
+        if (action === 'exit') {
+          if (win.isFullScreen()) win.setFullScreen(false);
+          return { ok: true, fullScreen: win.isFullScreen() };
+        }
+        if (action === 'toggle') {
+          win.setFullScreen(!win.isFullScreen());
+          return { ok: true, fullScreen: win.isFullScreen() };
+        }
+        return { ok: false };
+      },
       bootstrapProbe: async () => snapshotBootstrapStatus(),
       bootstrapInstall: async (dep: DepName) => {
         if (isInstalling(dep)) return { ok: false };
