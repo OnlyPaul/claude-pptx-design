@@ -67,11 +67,11 @@ Requirements for the initial release. Each maps to a roadmap phase (filled in by
 
 ### Tweaks (Deck-Authored)
 
-- [ ] **TWEAKS-01**: Viewer's Tweaks button stays disabled until the deck posts `{ type: "__edit_mode_available" }`
-- [ ] **TWEAKS-02**: Toggling Tweaks on posts `{ type: "__activate_edit_mode" }`; the deck renders its own controls inside the slide surface
-- [ ] **TWEAKS-03**: Toggling Tweaks off posts `{ type: "__deactivate_edit_mode" }`; deck hides its controls
-- [ ] **TWEAKS-04**: When the deck posts `{ type: "__edit_mode_set_keys", edits }`, the app merges edits into the deck's `/*EDITMODE-BEGIN*/ … /*EDITMODE-END*/` JSON block and writes the deck file back to disk so the change survives reload, export, and future sessions. Conflict policy with the agent's own `Write` tool: *best-effort + notice* — when an EDITMODE write lands, send a system message into the active ACP session ("user updated tweaks; re-read deck before next edit") and document the residual race as a v1 known limitation
-- [ ] **TWEAKS-05**: A deck without the Tweaks bridge keeps the button disabled and the user can still iterate via chat
+- [x] **TWEAKS-01**: Viewer's Tweaks button stays disabled until the deck posts `{ type: "__edit_mode_available" }`
+- [x] **TWEAKS-02**: Toggling Tweaks on posts `{ type: "__activate_edit_mode" }`; the deck renders its own controls inside the slide surface
+- [x] **TWEAKS-03**: Toggling Tweaks off posts `{ type: "__deactivate_edit_mode" }`; deck hides its controls
+- [x] **TWEAKS-04**: When the deck posts `{ type: "__edit_mode_set_keys", edits }`, the app merges edits into the deck's `/*EDITMODE-BEGIN*/ … /*EDITMODE-END*/` JSON block and writes the deck file back to disk so the change survives reload, export, and future sessions. Conflict policy with the agent's own `Write` tool: *best-effort + notice* — when an EDITMODE write lands, send a system message into the active ACP session ("user updated tweaks; re-read deck before next edit") and document the residual race as a v1 known limitation
+- [x] **TWEAKS-05**: A deck without the Tweaks bridge keeps the button disabled and the user can still iterate via chat
 
 ### Export
 
@@ -190,11 +190,11 @@ Explicitly excluded. Documented to prevent scope creep.
 | CHAT-03 | Phase 4 | Pending |
 | CHAT-04 | Phase 4 | Pending |
 | ITERATE-01 | Phase 4 | Pending |
-| TWEAKS-01 | Phase 4 | Pending |
-| TWEAKS-02 | Phase 4 | Pending |
-| TWEAKS-03 | Phase 4 | Pending |
-| TWEAKS-04 | Phase 4 | Pending |
-| TWEAKS-05 | Phase 4 | Pending |
+| TWEAKS-01 | Phase 4 | Implemented (04-04) |
+| TWEAKS-02 | Phase 4 | Implemented (04-04) |
+| TWEAKS-03 | Phase 4 | Implemented (04-04) |
+| TWEAKS-04 | Phase 4 | Implemented (04-04) |
+| TWEAKS-05 | Phase 4 | Implemented (04-04) |
 | OPEN-01 | Phase 4 | Pending |
 | OPEN-02 | Phase 4 | Pending |
 | EXPORT-01 | Phase 4 | Pending |

@@ -355,7 +355,7 @@ Plans:
 - `04-03` — Transcript store + persistence + open-existing handoff (D-110..D-113) → OPEN-01, OPEN-02
 
 **Wave 3** *(blocked on Wave 2 completion; plans run in parallel)*
-- `04-04` — Tweaks bridge: TweaksToggle + EDITMODE writer + ACP notice (D-114..D-118) → TWEAKS-01..05
+- `04-04` ✓ — Tweaks bridge: TweaksToggle + EDITMODE writer + ACP notice (D-114..D-118) → TWEAKS-01..05 *(executed 2026-04-28)*
 - `04-05` — Export flow: ExportButton + ExportToast + export-detector + Reveal IPC (D-119, D-120) → EXPORT-01, EXPORT-02
 - `04-06` — Keyboard model + Cmd+B chat collapse + DEF-01/DEF-02 fixes (D-121, D-122 + DEF-01, DEF-02) → KBD-01
 
