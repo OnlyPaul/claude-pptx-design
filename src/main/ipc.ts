@@ -81,6 +81,11 @@ export interface DeckMeta {
   designSystem: string | null;
 }
 
+export interface TranscriptSnapshot {
+  schema: 'v1';
+  turns: unknown[];
+}
+
 /** All channel names. NEVER reference these as string literals from main. */
 export const CHANNELS = {
   // Request/response - ipcRenderer.invoke
@@ -89,6 +94,9 @@ export const CHANNELS = {
   sessionAcquire: 'session:acquire',
   sessionRelease: 'session:release',
   sessionKillDebug: 'session:kill-debug',
+  transcriptRead: 'transcript:read',
+  transcriptWrite: 'transcript:write',
+  openExisting: 'workspace:open-existing',
   serverGetPort: 'server:get-port',
   // Push - webContents.send
   acpChunk: 'acp:chunk',
@@ -130,6 +138,9 @@ export interface IpcDeps {
   sessionAcquire?: (slug: string) => Promise<{ ok: boolean }>;
   sessionRelease?: (slug: string) => Promise<{ ok: boolean }>;
   sessionKillDebug?: (slug: string) => Promise<{ ok: boolean }>;
+  readTranscript?: (slug: string) => Promise<TranscriptSnapshot | null>;
+  writeTranscript?: (slug: string, snapshot: TranscriptSnapshot) => Promise<{ ok: boolean }>;
+  openExisting?: (slug: string) => Promise<{ ok: boolean; transcript: TranscriptSnapshot | null }>;
   bootstrapProbe?: () => Promise<BootstrapStatusPayload>;
   bootstrapInstall?: (dep: DepName) => Promise<{ ok: boolean }>;
   bootstrapCancelInstall?: (dep: DepName) => Promise<{ ok: boolean }>;
@@ -172,6 +183,18 @@ export function registerIpc(deps: IpcDeps): void {
   ipcMain.handle(CHANNELS.sessionKillDebug, async (_e, slug: string) => {
     if (deps.sessionKillDebug) return deps.sessionKillDebug(slug);
     return { ok: false };
+  });
+  ipcMain.handle(CHANNELS.transcriptRead, async (_e, slug: string) => {
+    if (deps.readTranscript) return deps.readTranscript(slug);
+    return null;
+  });
+  ipcMain.handle(CHANNELS.transcriptWrite, async (_e, slug: string, snapshot: TranscriptSnapshot) => {
+    if (deps.writeTranscript) return deps.writeTranscript(slug, snapshot);
+    return { ok: false };
+  });
+  ipcMain.handle(CHANNELS.openExisting, async (_e, slug: string) => {
+    if (deps.openExisting) return deps.openExisting(slug);
+    return { ok: false, transcript: null };
   });
   ipcMain.handle(CHANNELS.bootstrapProbe, async () => {
     if (deps.bootstrapProbe) return deps.bootstrapProbe();

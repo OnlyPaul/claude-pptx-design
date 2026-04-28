@@ -6,6 +6,7 @@ import type {
   DeckMeta,
   DepName,
   SessionStatusPayload,
+  TranscriptSnapshot,
   ViewerProbeResult,
 } from '../main/ipc';
 
@@ -86,6 +87,15 @@ const electronAPI = Object.freeze({
     process.env.NODE_ENV !== 'production'
       ? (ipcRenderer.invoke('session:kill-debug', slug) as Promise<{ ok: boolean }>)
       : Promise.resolve({ ok: false }),
+  transcriptRead: (slug: string) =>
+    ipcRenderer.invoke('transcript:read', slug) as Promise<TranscriptSnapshot | null>,
+  transcriptWrite: (slug: string, snapshot: TranscriptSnapshot) =>
+    ipcRenderer.invoke('transcript:write', slug, snapshot) as Promise<{ ok: boolean }>,
+  openExisting: (slug: string) =>
+    ipcRenderer.invoke('workspace:open-existing', slug) as Promise<{
+      ok: boolean;
+      transcript: TranscriptSnapshot | null;
+    }>,
   serverGetPort: () => ipcRenderer.invoke('server:get-port') as Promise<number>,
   bootstrapProbe: () =>
     ipcRenderer.invoke('bootstrap:probe') as Promise<BootstrapStatusPayload>,

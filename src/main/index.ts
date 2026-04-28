@@ -22,6 +22,7 @@ import { cancelInstall, installDep, isInstalling } from './bootstrap/install.js'
 import { getHelpText } from './bootstrap/help-loader.js';
 import { computeBootstrapStatus } from './bootstrap/probe-status.js';
 import { type AppConfigV2, loadConfigV2, saveConfigV2 } from './config.js';
+import { buildHandoffMessage } from './handoff.js';
 import { createHttpServer } from './http-server.js';
 import {
   CHANNELS,
@@ -33,8 +34,14 @@ import {
 } from './ipc.js';
 import { initLogSink, logLine } from './log-sink.js';
 import { resolveAndPersistPaths } from './paths.js';
-import { initSessionStore } from './session-store.js';
+import { getSession, initSessionStore } from './session-store.js';
 import { acquireSingleInstanceLock } from './single-instance.js';
+import {
+  flushAllSync,
+  readTranscript,
+  scheduleWrite,
+  type TranscriptSnapshot,
+} from './transcript-store.js';
 import { probeViewer } from './viewer-probe.js';
 
 // CommonJS-friendly __dirname when bundled by Vite into CJS, with an ESM-safe
@@ -169,6 +176,16 @@ async function listDecks(repoRoot: string): Promise<DeckMeta[]> {
 
   decks.sort((a, b) => b.mtime - a.mtime);
   return decks;
+}
+
+async function waitForSessionIdle(slug: string, timeoutMs: number): Promise<boolean> {
+  const startedAt = Date.now();
+  while (Date.now() - startedAt < timeoutMs) {
+    const state = getSession(slug)?.activity.state;
+    if (state === 'IDLE') return true;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  return false;
 }
 
 function createMainWindow(): BrowserWindow {
@@ -326,6 +343,27 @@ if (!ownsLock) {
         const result = killSessionForDebug(slug);
         return { ok: result.ok };
       },
+      readTranscript,
+      writeTranscript: async (slug: string, snapshot: TranscriptSnapshot) => {
+        scheduleWrite(slug, snapshot);
+        return { ok: true };
+      },
+      openExisting: async (slug: string) => {
+        const transcript = await readTranscript(slug);
+        const result = await acquireAcpSession(slug, getMainWebContents);
+        if (!result.ok) return { ok: false, transcript };
+        startWatcher(slug);
+
+        const ready = await waitForSessionIdle(slug, 10_000);
+        if (!ready) {
+          void logLine('WARN', `[open-existing:${slug}]`, 'session did not become IDLE before handoff');
+          return { ok: false, transcript };
+        }
+
+        const handoff = await buildHandoffMessage(slug, path.join(repoRoot, 'output'));
+        const sent = await sendPrompt(slug, handoff);
+        return { ok: sent.ok, transcript };
+      },
       bootstrapProbe: async () => snapshotBootstrapStatus(),
       bootstrapInstall: async (dep: DepName) => {
         if (isInstalling(dep)) return { ok: false };
@@ -408,6 +446,11 @@ if (!ownsLock) {
   // fallback. This ordering is mandatory: SIGTERM-first on Windows maps
   // to TerminateProcess and skips agent.dispose() cleanup.
   app.on('before-quit', () => {
+    try {
+      flushAllSync();
+    } catch {
+      /* ignore */
+    }
     try {
       shutdownAllAcpSessions();
     } catch {
