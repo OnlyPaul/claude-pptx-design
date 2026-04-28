@@ -835,9 +835,10 @@ async function forceTeardownSessionForOpen(
 
   const rt = runtimes.get(slug);
   if (rt) {
-    // Mark this teardown as intentional so handleExit does not treat it as a crash/retry.
-    terminalFailureSlugs.add(slug);
     if (rt.heartbeatTimer) clearInterval(rt.heartbeatTimer);
+    // OPEN-01: mark this slug as an intentional terminal teardown *before*
+    // sending kill signals so late child exits cannot be classified as crashes.
+    terminalFailureSlugs.add(slug);
     await cancelTurn(slug);
     rt.bridge.closeStdin();
 
@@ -860,11 +861,31 @@ async function forceTeardownSessionForOpen(
     }
 
     rejectPending(rt, new Error('forced teardown for open-existing'));
+
+    // Give handleExit a chance to own the canonical cleanup path.
+    const waitUntil = Date.now() + 2_500;
+    while (runtimes.has(slug) && Date.now() < waitUntil) {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
   }
 
   await stopWatcher(slug);
-  runtimes.delete(slug);
-  crashTimesBySlug.delete(slug);
+
+  // Fallback cleanup only when exit has already been observed.
+  // If the child is still terminating, keep terminalFailureSlugs set so a
+  // late handleExit cannot trigger crash/respawn logic.
+  const rtAfterTeardown = runtimes.get(slug);
+  if (
+    !rtAfterTeardown ||
+    rtAfterTeardown.bridge.child.exitCode !== null ||
+    rtAfterTeardown.bridge.child.signalCode !== null
+  ) {
+    runtimes.delete(slug);
+    releaseSession(slug);
+    crashTimesBySlug.delete(slug);
+    terminalFailureSlugs.delete(slug);
+  }
+
   loggedDeferralBySlug.delete(slug);
 
   pushToRenderer(CHANNELS.sessionStatus, { slug, state: 'KILLED' }, getMainWebContents);
