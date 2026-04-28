@@ -64,6 +64,12 @@ export interface ServerReadyPayload {
   port: number;
 }
 
+export interface TweaksNoticePayload {
+  slug: string;
+  summary: string;
+  edits: Record<string, unknown>;
+}
+
 // ---- Pattern B: subscribe helper that returns its own unsubscribe ----
 function on<T>(channel: string, listener: (payload: T) => void): () => void {
   const wrapped = (_event: IpcRendererEvent, payload: T): void => listener(payload);
@@ -97,6 +103,8 @@ const electronAPI = Object.freeze({
       transcript: TranscriptSnapshot | null;
       handoff?: string;
     }>,
+  tweaksSetKeys: (slug: string, edits: Record<string, unknown>) =>
+    ipcRenderer.invoke('tweaks:set-keys', slug, edits) as Promise<{ ok: boolean }>,
   serverGetPort: () => ipcRenderer.invoke('server:get-port') as Promise<number>,
   bootstrapProbe: () =>
     ipcRenderer.invoke('bootstrap:probe') as Promise<BootstrapStatusPayload>,
@@ -131,6 +139,8 @@ const electronAPI = Object.freeze({
   ): (() => void) => on('bootstrap:regression-detected', cb),
   onSessionStatus: (cb: (p: SessionStatusPayload) => void): (() => void) =>
     on<SessionStatusPayload>('session:status', cb),
+  onTweaksNotice: (cb: (p: TweaksNoticePayload) => void): (() => void) =>
+    on<TweaksNoticePayload>('tweaks:notice', cb),
 });
 
 contextBridge.exposeInMainWorld('electronAPI', electronAPI);

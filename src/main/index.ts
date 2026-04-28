@@ -42,6 +42,7 @@ import {
   scheduleWrite,
   type TranscriptSnapshot,
 } from './transcript-store.js';
+import { configureTweaksBridge, setKeys as tweaksSetKeys } from './tweaks-bridge.js';
 import { probeViewer } from './viewer-probe.js';
 
 // CommonJS-friendly __dirname when bundled by Vite into CJS, with an ESM-safe
@@ -304,6 +305,10 @@ if (!ownsLock) {
     // D-41/D-43 — configure file watcher with broadcast hook + push relay.
     configureFileWatcher({ repoRoot, broadcast, getMainWebContents });
 
+    // 04-04 D-117 — tweaks bridge: 250ms debounce + atomic EDITMODE merge-write
+    // + ACP notice + renderer system-row push.
+    configureTweaksBridge({ outputRoot: path.join(repoRoot, 'output'), getMainWebContents });
+
     // D-26 — register IPC channels with deps.
     // Fix B1: acquireAcpSession is invoked with getMainWebContents so the
     //         resulting AcpSessionRuntime can store it for module-scope helpers.
@@ -363,6 +368,10 @@ if (!ownsLock) {
         const handoff = await buildHandoffMessage(slug, path.join(repoRoot, 'output'));
         const sent = await sendPrompt(slug, handoff);
         return { ok: sent.ok, transcript, handoff };
+      },
+      tweaksSetKeys: async (slug: string, edits: Record<string, unknown>) => {
+        tweaksSetKeys(slug, edits);
+        return { ok: true };
       },
       bootstrapProbe: async () => snapshotBootstrapStatus(),
       bootstrapInstall: async (dep: DepName) => {

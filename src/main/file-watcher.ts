@@ -77,7 +77,7 @@ export function startWatcher(slug: string): void {
   const scope = path.join(depsRef.repoRoot, 'output', slug);
   const watcher = chokidar.watch(scope, {
     // D-41 ignored regexes - [\\/] handles posix + windows separators
-    ignored: [/screenshots[\\/]/, /\.transcript\.json(\.tmp)?$/, /\.bak$/],
+    ignored: [/screenshots[\\/]/, /\.transcript\.json(\.tmp)?$/, /\.tmp\.editmode$/, /\.bak$/],
     ignoreInitial: true,
     persistent: true,
     awaitWriteFinish: { stabilityThreshold: 300, pollInterval: 50 },

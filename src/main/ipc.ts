@@ -97,6 +97,7 @@ export const CHANNELS = {
   transcriptRead: 'transcript:read',
   transcriptWrite: 'transcript:write',
   openExisting: 'workspace:open-existing',
+  tweaksSetKeys: 'tweaks:set-keys',
   serverGetPort: 'server:get-port',
   // Push - webContents.send
   acpChunk: 'acp:chunk',
@@ -104,6 +105,7 @@ export const CHANNELS = {
   acpCrash: 'acp:crash',
   viewerReload: 'viewer:reload',
   serverReady: 'server:ready',
+  tweaksNotice: 'tweaks:notice',
   // Phase 3 - request/response
   bootstrapProbe: 'bootstrap:probe',
   bootstrapInstall: 'bootstrap:install',
@@ -143,6 +145,7 @@ export interface IpcDeps {
   openExisting?: (
     slug: string,
   ) => Promise<{ ok: boolean; transcript: TranscriptSnapshot | null; handoff?: string }>;
+  tweaksSetKeys?: (slug: string, edits: Record<string, unknown>) => Promise<{ ok: boolean }>;
   bootstrapProbe?: () => Promise<BootstrapStatusPayload>;
   bootstrapInstall?: (dep: DepName) => Promise<{ ok: boolean }>;
   bootstrapCancelInstall?: (dep: DepName) => Promise<{ ok: boolean }>;
@@ -197,6 +200,10 @@ export function registerIpc(deps: IpcDeps): void {
   ipcMain.handle(CHANNELS.openExisting, async (_e, slug: string) => {
     if (deps.openExisting) return deps.openExisting(slug);
     return { ok: false, transcript: null };
+  });
+  ipcMain.handle(CHANNELS.tweaksSetKeys, async (_e, slug: string, edits: Record<string, unknown>) => {
+    if (deps.tweaksSetKeys) return deps.tweaksSetKeys(slug, edits);
+    return { ok: false };
   });
   ipcMain.handle(CHANNELS.bootstrapProbe, async () => {
     if (deps.bootstrapProbe) return deps.bootstrapProbe();
