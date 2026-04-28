@@ -3,8 +3,11 @@ import type { Turn } from './types';
 
 export function TurnSystem({ turn }: { turn: Extract<Turn, { kind: 'system' }> }): ReactElement {
   const [expanded, setExpanded] = useState(!turn.collapsedByDefault);
-  const shouldCollapse = turn.collapsedByDefault && turn.text.length > 100;
-  const text = shouldCollapse && !expanded ? `${turn.text.slice(0, 100)}...` : turn.text;
+  const shouldCollapse = Boolean(turn.collapsedByDefault && (turn.label || turn.text.length > 100));
+  const text =
+    shouldCollapse && !expanded
+      ? (turn.label ?? `${turn.text.slice(0, 100)}...`)
+      : turn.text;
 
   return (
     <div

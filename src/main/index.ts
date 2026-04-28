@@ -362,7 +362,7 @@ if (!ownsLock) {
 
         const handoff = await buildHandoffMessage(slug, path.join(repoRoot, 'output'));
         const sent = await sendPrompt(slug, handoff);
-        return { ok: sent.ok, transcript };
+        return { ok: sent.ok, transcript, handoff };
       },
       bootstrapProbe: async () => snapshotBootstrapStatus(),
       bootstrapInstall: async (dep: DepName) => {

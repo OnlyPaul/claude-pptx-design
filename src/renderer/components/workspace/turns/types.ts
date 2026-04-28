@@ -22,6 +22,7 @@ export type Turn =
       text: string;
       timestamp: number;
       collapsedByDefault?: boolean;
+      label?: string;
     };
 
 export interface ToolCardProps {

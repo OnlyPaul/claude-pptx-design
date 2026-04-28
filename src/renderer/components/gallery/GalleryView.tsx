@@ -23,7 +23,9 @@ export function GalleryView({ onCreateNew }: GalleryViewProps): ReactElement {
   const setFilter = useGalleryStore((state) => state.setFilter);
   const setSearchQuery = useGalleryStore((state) => state.setSearchQuery);
   const setRegressionBanner = useGalleryStore((state) => state.setRegressionBanner);
-  const openWorkspaceForSlug = useAppShellStore((state) => state.openWorkspaceForSlug);
+  const openExistingWorkspaceForSlug = useAppShellStore(
+    (state) => state.openExistingWorkspaceForSlug,
+  );
   const port = useViewerStore((state) => state.currentPort);
 
   useEffect(() => {
@@ -136,7 +138,7 @@ export function GalleryView({ onCreateNew }: GalleryViewProps): ReactElement {
               deck={deck}
               index={index + 1}
               port={port}
-              onOpen={openWorkspaceForSlug}
+              onOpen={openExistingWorkspaceForSlug}
             />
           ))
         )}

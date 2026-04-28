@@ -95,6 +95,7 @@ const electronAPI = Object.freeze({
     ipcRenderer.invoke('workspace:open-existing', slug) as Promise<{
       ok: boolean;
       transcript: TranscriptSnapshot | null;
+      handoff?: string;
     }>,
   serverGetPort: () => ipcRenderer.invoke('server:get-port') as Promise<number>,
   bootstrapProbe: () =>

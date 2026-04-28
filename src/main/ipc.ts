@@ -140,7 +140,9 @@ export interface IpcDeps {
   sessionKillDebug?: (slug: string) => Promise<{ ok: boolean }>;
   readTranscript?: (slug: string) => Promise<TranscriptSnapshot | null>;
   writeTranscript?: (slug: string, snapshot: TranscriptSnapshot) => Promise<{ ok: boolean }>;
-  openExisting?: (slug: string) => Promise<{ ok: boolean; transcript: TranscriptSnapshot | null }>;
+  openExisting?: (
+    slug: string,
+  ) => Promise<{ ok: boolean; transcript: TranscriptSnapshot | null; handoff?: string }>;
   bootstrapProbe?: () => Promise<BootstrapStatusPayload>;
   bootstrapInstall?: (dep: DepName) => Promise<{ ok: boolean }>;
   bootstrapCancelInstall?: (dep: DepName) => Promise<{ ok: boolean }>;

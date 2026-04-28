@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import type { AcpChunkPayload, AcpCrashPayload, AcpErrorPayload } from '../../../preload/index';
+import { useAppShellStore } from '../../store/app-shell';
 import { useSessionStatusStore } from '../../store/session-status-store';
+import { useTranscriptStore } from '../../store/transcript-store';
 import { useViewerStore } from '../../store/viewer-store';
 import { JumpToLatestPill } from './JumpToLatestPill';
 import { TurnAssistant } from './turns/TurnAssistant';
@@ -14,6 +16,17 @@ interface ChatProps {
 }
 
 type ToolTurn = Extract<Turn, { kind: 'tool' }>;
+
+interface PersistedTurn {
+  id?: unknown;
+  role?: unknown;
+  content?: unknown;
+  toolName?: unknown;
+  toolArgs?: unknown;
+  toolResult?: unknown;
+  timestamp?: unknown;
+  partial?: unknown;
+}
 
 function collectStrings(value: unknown): string[] {
   if (typeof value === 'string') return [value];
@@ -38,6 +51,10 @@ function collectStrings(value: unknown): string[] {
 
 function normalizeText(payload: unknown): string {
   return collectStrings(payload).join('').replace(/\s+\n/g, '\n').trim();
+}
+
+function isOpenExistingHandoff(slug: string, text: string): boolean {
+  return text.startsWith(`Resuming deck at output/${slug}/presentation.html.`);
 }
 
 function toolName(payload: unknown): string {
@@ -165,9 +182,84 @@ function finishAssistantTurns(list: Turn[]): Turn[] {
   return list.map((turn) => (turn.kind === 'assistant' ? { ...turn, partial: false } : turn));
 }
 
+function isCompletedToolUpdate(payload: unknown): boolean {
+  const status = toolStatus(payload);
+  return status === 'completed' || status === 'failed' || status === 'cancelled';
+}
+
+function toPersistShape(turn: Turn): Record<string, unknown> {
+  if (turn.kind === 'tool') {
+    return {
+      id: turn.id,
+      role: 'tool',
+      content: turn.title,
+      toolName: turn.toolKind,
+      toolArgs: turn.rawInput,
+      toolResult: turn.rawOutput,
+      timestamp: turn.timestamp,
+      partial: false,
+    };
+  }
+
+  return {
+    id: turn.id,
+    role: turn.kind,
+    content: turn.text,
+    timestamp: turn.timestamp,
+    partial: turn.kind === 'assistant' ? Boolean(turn.partial) : false,
+  };
+}
+
+function fromPersistShape(value: unknown, fallbackIndex: number): Turn | null {
+  const record = readRecord(value) as PersistedTurn;
+  const role = record.role;
+  const text = typeof record.content === 'string' ? record.content : '';
+  const id = typeof record.id === 'string' ? record.id : `persisted-${fallbackIndex}`;
+  const timestamp = typeof record.timestamp === 'number' ? record.timestamp : Date.now();
+
+  if (role === 'user') {
+    return { id, kind: 'user', text, timestamp };
+  }
+  if (role === 'assistant') {
+    return { id, kind: 'assistant', text, timestamp, partial: record.partial === true };
+  }
+  if (role === 'system') {
+    return { id, kind: 'system', text, timestamp, collapsedByDefault: false };
+  }
+  if (role === 'tool') {
+    const toolKind = typeof record.toolName === 'string' ? record.toolName : 'other';
+    return {
+      id,
+      kind: 'tool',
+      toolCallId: id,
+      toolKind,
+      title: text || toolKind,
+      rawInput: record.toolArgs,
+      rawOutput: record.toolResult,
+      status: 'completed',
+      timestamp,
+    };
+  }
+  return null;
+}
+
+function scheduleTranscriptWrite(slug: string, turns: Turn[]): void {
+  const history = useTranscriptStore.getState().historyBySlug[slug] ?? [];
+  void window.electronAPI.transcriptWrite(slug, {
+    schema: 'v1',
+    turns: [...history, ...turns].map(toPersistShape),
+  });
+}
+
 export function Chat({ slug }: ChatProps): ReactElement {
   const [entriesBySlug, setEntriesBySlug] = useState<Record<string, Turn[]>>({});
   const [showPill, setShowPill] = useState(false);
+  const openExistingSlug = useAppShellStore((state) => state.openExistingSlug);
+  const clearOpenExistingSlug = useAppShellStore((state) => state.clearOpenExistingSlug);
+  const history = useTranscriptStore((state) => (slug ? (state.historyBySlug[slug] ?? []) : []));
+  const sessionStart = useTranscriptStore((state) =>
+    slug ? state.sessionStartBySlug[slug] : undefined,
+  );
   const cancelRequested = useSessionStatusStore((state) =>
     slug ? (state.cancelRequestedBySlug[slug] ?? false) : false,
   );
@@ -175,6 +267,7 @@ export function Chat({ slug }: ChatProps): ReactElement {
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const isAtBottomRef = useRef(true);
   const scrollFrameRef = useRef<number | null>(null);
+  const openedExistingRef = useRef<Set<string>>(new Set());
   const entries = useMemo(() => (slug ? (entriesBySlug[slug] ?? []) : []), [entriesBySlug, slug]);
 
   function scrollToLatest(): void {
@@ -195,12 +288,15 @@ export function Chat({ slug }: ChatProps): ReactElement {
       setEntriesBySlug((state) => {
         const next = state[targetSlug] ?? [];
         let updated = next;
+        let shouldWrite = false;
 
         if (payload.kind === 'stream-end') {
           updated = finishAssistantTurns(next);
+          shouldWrite = true;
         } else if (payload.kind === 'user_message_chunk') {
           const text = normalizeText(payload.data);
           if (!text) return state;
+          if (isOpenExistingHandoff(targetSlug, text)) return state;
           updated = appendTextTurn(next, 'user', text);
         } else if (payload.kind === 'agent_message_chunk') {
           const text = normalizeText(payload.data);
@@ -223,8 +319,13 @@ export function Chat({ slug }: ChatProps): ReactElement {
           updated = [...next, toolTurnFromPayload(payload.data, next.length)];
         } else if (payload.kind === 'tool_call_update') {
           updated = mergeToolUpdate(next, payload.data);
+          shouldWrite = isCompletedToolUpdate(payload.data);
         } else {
           return state;
+        }
+
+        if (shouldWrite) {
+          scheduleTranscriptWrite(targetSlug, updated);
         }
 
         return {
@@ -278,7 +379,40 @@ export function Chat({ slug }: ChatProps): ReactElement {
   }, []);
 
   useEffect(() => {
-    if (entries.length === 0) return;
+    if (!slug || openExistingSlug !== slug || openedExistingRef.current.has(slug)) return;
+    openedExistingRef.current.add(slug);
+
+    void window.electronAPI.openExisting(slug).then((result) => {
+      const persistedTurns =
+        result.transcript?.turns
+          ?.map((turn, index) => fromPersistShape(turn, index))
+          .filter((turn): turn is Turn => turn !== null) ?? [];
+      useTranscriptStore.getState().hydrate(slug, persistedTurns);
+      useTranscriptStore.getState().markFreshSessionStart(slug, Date.now());
+
+      const handoff = result.handoff;
+      if (handoff) {
+        setEntriesBySlug((state) => ({
+          ...state,
+          [slug]: [
+            {
+              id: `${Date.now()}-reopened`,
+              kind: 'system',
+              label: 'Reopened deck',
+              text: handoff,
+              timestamp: Date.now(),
+              collapsedByDefault: true,
+            },
+            ...(state[slug] ?? []),
+          ],
+        }));
+      }
+      clearOpenExistingSlug(slug);
+    });
+  }, [clearOpenExistingSlug, openExistingSlug, slug]);
+
+  useEffect(() => {
+    if (history.length === 0 && entries.length === 0) return;
     if (!isAtBottomRef.current) return;
     if (scrollFrameRef.current !== null) {
       cancelAnimationFrame(scrollFrameRef.current);
@@ -289,7 +423,7 @@ export function Chat({ slug }: ChatProps): ReactElement {
       if (!scroller || !isAtBottomRef.current) return;
       scroller.scrollTop = scroller.scrollHeight;
     });
-  }, [entries]);
+  }, [entries, history]);
 
   useEffect(() => {
     const scroller = scrollerRef.current;
@@ -331,7 +465,7 @@ export function Chat({ slug }: ChatProps): ReactElement {
       }}
     >
       {/* ChatHeader remains mounted by WorkspaceView above this light-glass chat body. */}
-      {entries.length === 0 ? (
+      {history.length === 0 && entries.length === 0 ? (
         <div
           style={{
             marginTop: 'auto',
@@ -342,6 +476,37 @@ export function Chat({ slug }: ChatProps): ReactElement {
           }}
         >
           Messages will appear here as the agent responds.
+        </div>
+      ) : null}
+      {history.map((turn) => {
+        switch (turn.kind) {
+          case 'user':
+            return <TurnUser key={turn.id} turn={turn} />;
+          case 'assistant':
+            return <TurnAssistant key={turn.id} turn={turn} cancelRequested={false} />;
+          case 'tool':
+            return <TurnTool key={turn.id} turn={turn} cancelRequested={false} />;
+          case 'system':
+            return <TurnSystem key={turn.id} turn={turn} />;
+          default:
+            return null;
+        }
+      })}
+      {history.length > 0 && sessionStart ? (
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+            padding: '12px 0',
+            color: 'var(--ink-muted, var(--muted))',
+          }}
+        >
+          <hr style={{ flex: 1, border: 'none', borderTop: '1px solid var(--rule)' }} />
+          <span style={{ fontSize: 11, fontFamily: 'var(--sans-font)' }}>
+            New session — {new Date(sessionStart).toLocaleString()}
+          </span>
+          <hr style={{ flex: 1, border: 'none', borderTop: '1px solid var(--rule)' }} />
         </div>
       ) : null}
       {entries.map((turn) => {
