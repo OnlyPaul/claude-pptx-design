@@ -58,6 +58,15 @@ const BRIDGE_SCRIPT = `
     if (!d || d.type !== 'deck-stage:navigate') return;
     var s = getStage();
     if (!s) return;
+    if (typeof d.label === 'string') {
+      var sections = document.querySelectorAll('section[data-screen-label]');
+      for (var i = 0; i < sections.length; i++) {
+        if (sections[i].getAttribute('data-screen-label') === d.label) {
+          s.goTo(i);
+          return;
+        }
+      }
+    }
     if (typeof d.index === 'number') s.goTo(d.index);
     else if (d.direction === 'next') s.next();
     else if (d.direction === 'prev') s.prev();

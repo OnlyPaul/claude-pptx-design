@@ -12,6 +12,7 @@
 //   - acquireAcpSession(slug, ipcDeps): start (or warm-reuse) a session
 //   - releaseAcpSession(slug): begin TTL countdown; teardown defers to idle
 //   - sendPrompt(slug, msg): for IPC send
+//   - cancelTurn(slug): send ACP session/cancel for the active turn
 //   - killSessionForDebug(slug): for debug kill IPC
 //   - shutdownAllAcpSessions(): for app before-quit
 //
@@ -257,6 +258,18 @@ export async function sendPrompt(slug: string, msg: string): Promise<{ ok: boole
     void logLine('ERROR', `[acp:${slug}]`, `sendPrompt threw: ${String(err)}`);
     return { ok: false };
   }
+}
+
+/** Send ACP `session/cancel` for the active turn without mutating transcript state. */
+export async function cancelTurn(slug: string): Promise<{ ok: boolean }> {
+  const rt = runtimes.get(slug);
+  if (!rt?.acpSessionId) return { ok: false };
+  rt.bridge.send({
+    jsonrpc: '2.0',
+    method: 'session/cancel',
+    params: { sessionId: rt.acpSessionId },
+  } as RpcEnvelope);
+  return { ok: true };
 }
 
 /**
@@ -698,13 +711,7 @@ async function onTtlExpired(slug: string): Promise<void> {
       return;
     }
 
-    if (rt.acpSessionId) {
-      rt.bridge.send({
-        jsonrpc: '2.0',
-        method: 'session/cancel',
-        params: { sessionId: rt.acpSessionId },
-      } as RpcEnvelope);
-    }
+    await cancelTurn(slug);
     rt.bridge.closeStdin();
     await stopWatcher(slug);
     setTimeout(() => {

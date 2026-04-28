@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { app, BrowserWindow, type WebContents } from 'electron';
 import {
   acquireAcpSession,
+  cancelTurn,
   killSessionForDebug,
   releaseAcpSession,
   sendPrompt,
@@ -302,6 +303,7 @@ if (!ownsLock) {
       port,
       getMainWebContents,
       acpSend: (slug, msg) => sendPrompt(slug, msg),
+      cancelTurn: (slug) => cancelTurn(slug),
       sessionAcquire: async (slug) => {
         const result = await acquireAcpSession(slug, getMainWebContents);
         if (result.ok) startWatcher(slug);

@@ -76,6 +76,8 @@ const electronAPI = Object.freeze({
   // ---- Pattern A: request/response ----
   acpSend: (slug: string, msg: string) =>
     ipcRenderer.invoke('acp:send', slug, msg) as Promise<{ ok: boolean }>,
+  chatStop: (slug: string) =>
+    ipcRenderer.invoke('chat:stop', slug) as Promise<{ ok: boolean }>,
   sessionAcquire: (slug: string) =>
     ipcRenderer.invoke('session:acquire', slug) as Promise<{ ok: boolean }>,
   sessionRelease: (slug: string) =>

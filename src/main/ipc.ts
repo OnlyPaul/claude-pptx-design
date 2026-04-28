@@ -85,6 +85,7 @@ export interface DeckMeta {
 export const CHANNELS = {
   // Request/response - ipcRenderer.invoke
   acpSend: 'acp:send',
+  chatStop: 'chat:stop',
   sessionAcquire: 'session:acquire',
   sessionRelease: 'session:release',
   sessionKillDebug: 'session:kill-debug',
@@ -125,6 +126,7 @@ export interface IpcDeps {
   // The following are populated by Plan 04 / Plan 05 / Plan 06 - see those plans.
   // Kept optional so this file typechecks alone in Wave 1.
   acpSend?: (slug: string, msg: string) => Promise<{ ok: boolean }>;
+  cancelTurn?: (slug: string) => Promise<{ ok: boolean }>;
   sessionAcquire?: (slug: string) => Promise<{ ok: boolean }>;
   sessionRelease?: (slug: string) => Promise<{ ok: boolean }>;
   sessionKillDebug?: (slug: string) => Promise<{ ok: boolean }>;
@@ -153,6 +155,10 @@ export function registerIpc(deps: IpcDeps): void {
   // so the renderer never sees a Promise rejection from a missing handler.
   ipcMain.handle(CHANNELS.acpSend, async (_e, slug: string, msg: string) => {
     if (deps.acpSend) return deps.acpSend(slug, msg);
+    return { ok: false };
+  });
+  ipcMain.handle(CHANNELS.chatStop, async (_e, slug: string) => {
+    if (deps.cancelTurn) return deps.cancelTurn(slug);
     return { ok: false };
   });
   ipcMain.handle(CHANNELS.sessionAcquire, async (_e, slug: string) => {
