@@ -1,13 +1,16 @@
 import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import type { AcpChunkPayload, AcpCrashPayload, AcpErrorPayload } from '../../../preload/index';
+import { TurnAssistant } from './turns/TurnAssistant';
+import { TurnSystem } from './turns/TurnSystem';
+import { TurnTool } from './turns/TurnTool';
+import { TurnUser } from './turns/TurnUser';
+import type { ToolStatus, Turn } from './turns/types';
 
 interface ChatProps {
   slug: string | null;
 }
 
-type ChatEntry =
-  | { id: string; type: 'user' | 'assistant'; text: string }
-  | { id: string; type: 'tool'; text: string };
+type ToolTurn = Extract<Turn, { kind: 'tool' }>;
 
 function collectStrings(value: unknown): string[] {
   if (typeof value === 'string') return [value];
@@ -50,33 +53,127 @@ function toolName(payload: unknown): string {
   return typeof direct === 'string' && direct.trim() ? direct : 'Unknown';
 }
 
-function toolStatus(payload: unknown): string | null {
+function toolStatus(payload: unknown): ToolStatus | null {
   if (!payload || typeof payload !== 'object') return null;
   const status = (payload as Record<string, unknown>).status;
-  return typeof status === 'string' ? status : null;
+  if (
+    status === 'pending' ||
+    status === 'in_progress' ||
+    status === 'completed' ||
+    status === 'failed' ||
+    status === 'cancelled'
+  ) {
+    return status;
+  }
+  return null;
 }
 
-function appendEntry(list: ChatEntry[], entry: ChatEntry): ChatEntry[] {
+function readRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
+function stringField(record: Record<string, unknown>, key: string): string | undefined {
+  const value = record[key];
+  return typeof value === 'string' && value.trim() ? value : undefined;
+}
+
+function unknownArrayField(record: Record<string, unknown>, key: string): unknown[] | undefined {
+  const value = record[key];
+  return Array.isArray(value) ? value : undefined;
+}
+
+function appendTextTurn(
+  list: Turn[],
+  kind: 'user' | 'assistant',
+  text: string,
+  partial = false,
+): Turn[] {
   const last = list[list.length - 1];
-  if (
-    last &&
-    entry.type === 'assistant' &&
-    last.type === 'assistant'
-  ) {
-    return [...list.slice(0, -1), { ...last, text: `${last.text}${entry.text}` }];
+  if (last?.kind === kind) {
+    return [
+      ...list.slice(0, -1),
+      {
+        ...last,
+        text: `${last.text}${text}`,
+        ...(kind === 'assistant' ? { partial } : {}),
+      },
+    ];
   }
-  return [...list, entry];
+  return [
+    ...list,
+    {
+      id: `${Date.now()}-${kind}-${list.length}`,
+      kind,
+      text,
+      timestamp: Date.now(),
+      ...(kind === 'assistant' ? { partial } : {}),
+    } as Extract<Turn, { kind: typeof kind }>,
+  ];
+}
+
+function toolTurnFromPayload(payload: unknown, fallbackIndex: number): ToolTurn {
+  const record = readRecord(payload);
+  const toolCallId = stringField(record, 'toolCallId') ?? `tool-${Date.now()}-${fallbackIndex}`;
+  const toolKind = stringField(record, 'kind') ?? 'other';
+  const turn: ToolTurn = {
+    id: `tool-${toolCallId}`,
+    kind: 'tool',
+    toolCallId,
+    toolKind,
+    title: stringField(record, 'title') ?? toolName(payload),
+    status: toolStatus(payload) ?? 'pending',
+    timestamp: Date.now(),
+  };
+  if (record.rawInput !== undefined) turn.rawInput = record.rawInput;
+  if (record.rawOutput !== undefined) turn.rawOutput = record.rawOutput;
+  const content = unknownArrayField(record, 'content');
+  if (content) turn.content = content;
+  const locations = unknownArrayField(record, 'locations');
+  if (locations) turn.locations = locations;
+  return turn;
+}
+
+function mergeToolUpdate(list: Turn[], payload: unknown): Turn[] {
+  const record = readRecord(payload);
+  const toolCallId = stringField(record, 'toolCallId');
+  if (!toolCallId) return list;
+
+  const found = list.some((turn) => turn.kind === 'tool' && turn.toolCallId === toolCallId);
+  if (!found) return [...list, toolTurnFromPayload(payload, list.length)];
+
+  return list.map((turn) => {
+    if (turn.kind !== 'tool' || turn.toolCallId !== toolCallId) return turn;
+    const updated: ToolTurn = {
+      ...turn,
+      title: stringField(record, 'title') ?? turn.title,
+      toolKind: stringField(record, 'kind') ?? turn.toolKind,
+      status: toolStatus(payload) ?? turn.status,
+    };
+    if (record.rawInput !== undefined) updated.rawInput = record.rawInput;
+    if (record.rawOutput !== undefined) updated.rawOutput = record.rawOutput;
+    const content = unknownArrayField(record, 'content');
+    if (content) updated.content = content;
+    const locations = unknownArrayField(record, 'locations');
+    if (locations) updated.locations = locations;
+    return updated;
+  });
+}
+
+function finishAssistantTurns(list: Turn[]): Turn[] {
+  return list.map((turn) => (turn.kind === 'assistant' ? { ...turn, partial: false } : turn));
 }
 
 export function Chat({ slug }: ChatProps): ReactElement {
-  const [entriesBySlug, setEntriesBySlug] = useState<Record<string, ChatEntry[]>>({});
+  const [entriesBySlug, setEntriesBySlug] = useState<Record<string, Turn[]>>({});
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const entries = useMemo(() => (slug ? entriesBySlug[slug] ?? [] : []), [entriesBySlug, slug]);
 
   useEffect(() => {
     const offChunk = window.electronAPI.onAcpChunk((payload: AcpChunkPayload) => {
       const targetSlug = payload.slug;
-      if (!targetSlug || payload.kind === 'stream-end' || payload.kind === 'agent_thought_chunk') {
+      if (!targetSlug) {
         return;
       }
 
@@ -84,39 +181,33 @@ export function Chat({ slug }: ChatProps): ReactElement {
         const next = state[targetSlug] ?? [];
         let updated = next;
 
-        if (payload.kind === 'user_message_chunk') {
+        if (payload.kind === 'stream-end') {
+          updated = finishAssistantTurns(next);
+        } else if (payload.kind === 'user_message_chunk') {
           const text = normalizeText(payload.data);
           if (!text) return state;
-          updated = appendEntry(next, {
-            id: `${Date.now()}-user-${next.length}`,
-            type: 'user',
-            text,
-          });
+          updated = appendTextTurn(next, 'user', text);
         } else if (payload.kind === 'agent_message_chunk') {
           const text = normalizeText(payload.data);
           if (!text) return state;
-          updated = appendEntry(next, {
-            id: `${Date.now()}-assistant-${next.length}`,
-            type: 'assistant',
-            text,
-          });
+          updated = appendTextTurn(next, 'assistant', text, true);
+        } else if (payload.kind === 'agent_thought_chunk') {
+          const text = normalizeText(payload.data);
+          if (!text) return state;
+          updated = [
+            ...next,
+            {
+              id: `${Date.now()}-thought-${next.length}`,
+              kind: 'system',
+              text: `Thinking: ${text}`,
+              timestamp: Date.now(),
+              collapsedByDefault: true,
+            },
+          ];
         } else if (payload.kind === 'tool_call') {
-          updated = appendEntry(next, {
-            id: `${Date.now()}-tool-${next.length}`,
-            type: 'tool',
-            text: `⚙ Running tool: ${toolName(payload.data)}`,
-          });
+          updated = [...next, toolTurnFromPayload(payload.data, next.length)];
         } else if (payload.kind === 'tool_call_update') {
-          const status = toolStatus(payload.data);
-          if (status === 'completed' || status === 'failed' || status === 'cancelled') {
-            updated = appendEntry(next, {
-              id: `${Date.now()}-tool-${next.length}`,
-              type: 'tool',
-              text: `⚙ Tool: ${toolName(payload.data)} — completed`,
-            });
-          } else {
-            return state;
-          }
+          updated = mergeToolUpdate(next, payload.data);
         } else {
           return state;
         }
@@ -133,24 +224,34 @@ export function Chat({ slug }: ChatProps): ReactElement {
       const slug = payload.slug;
       setEntriesBySlug((state) => ({
         ...state,
-        [slug]: appendEntry(state[slug] ?? [], {
+        [slug]: [
+          ...(state[slug] ?? []),
+          {
           id: `${Date.now()}-error`,
-          type: 'assistant',
+            kind: 'system',
           text: payload.stderrTail || `ACP error: ${payload.code}`,
-        }),
+            timestamp: Date.now(),
+            collapsedByDefault: true,
+          },
+        ],
       }));
     });
 
     const offCrash = window.electronAPI.onAcpCrash((payload: AcpCrashPayload) => {
       setEntriesBySlug((state) => ({
         ...state,
-        [payload.slug]: appendEntry(state[payload.slug] ?? [], {
+        [payload.slug]: [
+          ...(state[payload.slug] ?? []),
+          {
           id: `${Date.now()}-crash`,
-          type: 'assistant',
+            kind: 'system',
           text: payload.willRetry
             ? `ACP session crashed. Retrying (${payload.attempt}/2).`
             : `ACP session crashed after retry ${payload.attempt}.`,
-        }),
+            timestamp: Date.now(),
+            collapsedByDefault: false,
+          },
+        ],
       }));
     });
 
@@ -182,6 +283,7 @@ export function Chat({ slug }: ChatProps): ReactElement {
         WebkitBackdropFilter: 'blur(16px) saturate(1.4)',
       }}
     >
+      {/* ChatHeader remains mounted by WorkspaceView above this light-glass chat body. */}
       {entries.length === 0 ? (
         <div
           style={{
@@ -195,62 +297,21 @@ export function Chat({ slug }: ChatProps): ReactElement {
           Messages will appear here as the agent responds.
         </div>
       ) : null}
-      {entries.map((entry) => {
-        if (entry.type === 'tool') {
-          return (
-            <div
-              key={entry.id}
-              style={{
-                fontFamily: 'var(--mono-font)',
-                fontSize: 12,
-                lineHeight: 1.5,
-                fontWeight: 400,
-                letterSpacing: '0.04em',
-                color: 'var(--muted)',
-              }}
-            >
-              {entry.text}
-            </div>
-          );
+      {entries.map((turn) => {
+        switch (turn.kind) {
+          case 'user':
+            return <TurnUser key={turn.id} turn={turn} />;
+          case 'assistant':
+            return <TurnAssistant key={turn.id} turn={turn} />;
+          case 'tool':
+            return <TurnTool key={turn.id} turn={turn} />;
+          case 'system':
+            return <TurnSystem key={turn.id} turn={turn} />;
+          default:
+            return null;
         }
-
-        if (entry.type === 'user') {
-          return (
-            <div
-              key={entry.id}
-              style={{
-                alignSelf: 'flex-end',
-                maxWidth: '85%',
-                padding: '10px 14px',
-                borderRadius: 14,
-                background: 'var(--ink)',
-                color: '#fff',
-                font: '400 13px/1.5 var(--sans-font)',
-                whiteSpace: 'pre-wrap',
-                boxShadow:
-                  '0 1px 0 rgba(255,255,255,0.08) inset, 0 1px 2px rgba(0,0,0,0.12)',
-              }}
-            >
-              {entry.text}
-            </div>
-          );
-        }
-
-        return (
-          <p
-            key={entry.id}
-            style={{
-              margin: 0,
-              maxWidth: '92%',
-              color: 'var(--ink)',
-              font: '400 14px/1.65 var(--sans-font)',
-              whiteSpace: 'pre-wrap',
-            }}
-          >
-            {entry.text}
-          </p>
-        );
       })}
+      {/* 04-02: pill mounts here. 04-02: tool card onClick -> jump-to-slide. */}
     </div>
   );
 }
