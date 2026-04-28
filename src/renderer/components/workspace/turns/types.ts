@@ -23,6 +23,8 @@ export type Turn =
       timestamp: number;
       collapsedByDefault?: boolean;
       label?: string;
+      // D-118 — optional full-diff body shown when a Tweaks notice expands.
+      expandedText?: string;
     };
 
 export interface ToolCardProps {

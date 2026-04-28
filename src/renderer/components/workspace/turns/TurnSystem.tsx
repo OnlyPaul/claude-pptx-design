@@ -3,7 +3,10 @@ import type { Turn } from './types';
 
 export function TurnSystem({ turn }: { turn: Extract<Turn, { kind: 'system' }> }): ReactElement {
   const [expanded, setExpanded] = useState(!turn.collapsedByDefault);
-  const shouldCollapse = Boolean(turn.collapsedByDefault && (turn.label || turn.text.length > 100));
+  const hasExpandedDiff = typeof turn.expandedText === 'string' && turn.expandedText.length > 0;
+  const shouldCollapse = Boolean(
+    turn.collapsedByDefault && (turn.label || hasExpandedDiff || turn.text.length > 100),
+  );
   const text =
     shouldCollapse && !expanded
       ? (turn.label ?? `${turn.text.slice(0, 100)}...`)
@@ -34,6 +37,24 @@ export function TurnSystem({ turn }: { turn: Extract<Turn, { kind: 'system' }> }
         >
           {expanded ? 'Show less' : 'Show more'}
         </button>
+      ) : null}
+      {hasExpandedDiff && expanded ? (
+        <pre
+          style={{
+            marginTop: 6,
+            padding: '8px 10px',
+            border: '1px solid var(--rule)',
+            borderRadius: 6,
+            background: 'rgba(0,0,0,0.04)',
+            fontFamily: 'var(--mono-font)',
+            fontSize: 11,
+            lineHeight: 1.5,
+            whiteSpace: 'pre-wrap',
+            wordBreak: 'break-word',
+          }}
+        >
+          {turn.expandedText}
+        </pre>
       ) : null}
     </div>
   );

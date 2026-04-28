@@ -353,6 +353,30 @@ export function Chat({ slug }: ChatProps): ReactElement {
       }));
     });
 
+    const offTweaksNotice = window.electronAPI.onTweaksNotice((payload) => {
+      if (!payload.slug) return;
+      const targetSlug = payload.slug;
+      // D-118 — muted system row, collapsed by default. label = brief headline,
+      // expandedText = full key:value diff (mono pre block). Mirrors the
+      // open-existing handoff treatment from D-111.
+      const expandedText = JSON.stringify(payload.edits, null, 2);
+      setEntriesBySlug((state) => ({
+        ...state,
+        [targetSlug]: [
+          ...(state[targetSlug] ?? []),
+          {
+            id: `${Date.now()}-tweaks-${targetSlug}`,
+            kind: 'system',
+            label: 'You changed Tweaks',
+            text: `You changed Tweaks: ${payload.summary}. Agent will re-read on next message.`,
+            expandedText,
+            timestamp: Date.now(),
+            collapsedByDefault: true,
+          },
+        ],
+      }));
+    });
+
     const offCrash = window.electronAPI.onAcpCrash((payload: AcpCrashPayload) => {
       setEntriesBySlug((state) => ({
         ...state,
@@ -375,6 +399,7 @@ export function Chat({ slug }: ChatProps): ReactElement {
       offChunk();
       offError();
       offCrash();
+      offTweaksNotice();
     };
   }, []);
 
