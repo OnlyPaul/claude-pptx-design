@@ -11,6 +11,7 @@
 // in the listen() callback. Plan 07 wires the port into IPC server:ready
 // for the renderer; Plan 06 wires file-watcher events into broadcast().
 
+import fs from 'node:fs/promises';
 import * as http from 'node:http';
 import path from 'node:path';
 import express, { type NextFunction, type Request, type Response } from 'express';
@@ -23,6 +24,48 @@ const CSP =
   "font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com https://api.fontshare.com data:; " +
   "img-src 'self' data: blob:; " +
   "connect-src 'self' ws://127.0.0.1:*";
+
+/**
+ * D-100 - inline bridge <script> injected into served `*.html` responses
+ * BEFORE `</body>`. Runs inside the iframe; bridges <deck-stage> events to
+ * the parent renderer (deck-stage:slide) and accepts navigation commands
+ * from the parent (deck-stage:navigate).
+ *
+ * Relies on the existing CSP `default-src 'unsafe-inline'` (D-39). DO NOT
+ * narrow CSP — the inline script will not run otherwise.
+ *
+ * D-46: assets/viewer.html and assets/deck-stage.js are off-limits. The
+ * bridge is a SERVER-SIDE response transform only.
+ */
+const BRIDGE_SCRIPT = `
+<script>
+(function() {
+  function getStage() { return document.querySelector('deck-stage'); }
+
+  document.addEventListener('slidechange', function(e) {
+    try {
+      window.parent.postMessage({
+        type: 'deck-stage:slide',
+        slideIndex: e.detail.index,
+        total: e.detail.total
+      }, '*');
+    } catch (err) {}
+  }, true);
+
+  window.addEventListener('message', function(e) {
+    if (e.source !== window.parent) return;
+    var d = e.data;
+    if (!d || d.type !== 'deck-stage:navigate') return;
+    var s = getStage();
+    if (!s) return;
+    if (typeof d.index === 'number') s.goTo(d.index);
+    else if (d.direction === 'next') s.next();
+    else if (d.direction === 'prev') s.prev();
+    else if (d.direction === 'reset') s.reset();
+  });
+})();
+</script>
+`;
 
 /** D-40 - only WS upgrades to this path are accepted. */
 const WS_PATH = '/__live';
@@ -63,6 +106,43 @@ export function createHttpServer(opts: { repoRoot: string }): {
       return;
     }
     next();
+  });
+
+  // ---- D-100 inject-bridge middleware (BETWEEN path-traversal guard and express.static) ----
+  // Pitfall 2: only `.html` requests are transformed; everything else falls
+  // through to express.static UNTOUCHED. Pitfall 1: CSP unchanged. Pitfall 3:
+  // the iframe-side post uses '*' targetOrigin (parent direction); the
+  // renderer pins origin on receive. T-03.6-09: defense-in-depth re-checks
+  // the path-traversal guard inside this handler before reading from disk.
+  app.use(async (req: Request, res: Response, next: NextFunction) => {
+    if (!req.path.endsWith('.html')) {
+      next();
+      return;
+    }
+
+    const requested = path.resolve(outputRoot, `.${req.path}`);
+    if (requested !== outputRoot && !requested.startsWith(outputRoot + path.sep)) {
+      next();
+      return;
+    }
+
+    let body: string;
+    try {
+      body = await fs.readFile(requested, 'utf8');
+    } catch {
+      next();
+      return;
+    }
+
+    const injected = body.includes('</body>')
+      ? body.replace('</body>', `${BRIDGE_SCRIPT}</body>`)
+      : body.includes('</html>')
+        ? body.replace('</html>', `${BRIDGE_SCRIPT}</html>`)
+        : body + BRIDGE_SCRIPT;
+
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.setHeader('Content-Security-Policy', CSP);
+    res.send(injected);
   });
 
   // ---- D-38 + D-39 static handler ----
