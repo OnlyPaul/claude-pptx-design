@@ -198,6 +198,40 @@ export async function acquireAcpSession(
 }
 
 /**
+ * OPEN-01 helper for open-existing flow.
+ * Always tears down any existing runtime/session for the slug before spawning
+ * a brand-new ACP session, regardless of reusable warm states.
+ */
+export async function acquireFreshSessionForOpen(
+  slug: string,
+  getMainWebContents: () => WebContents | null,
+): Promise<{ ok: boolean; reason?: string }> {
+  if (!isValidSlug(slug)) return { ok: false, reason: 'invalid-slug' };
+
+  const existing = getSession(slug);
+  if (existing) {
+    await forceTeardownSessionForOpen(slug, getMainWebContents);
+  }
+
+  if (liveSessionCount() >= MAX_LIVE_SESSIONS) {
+    void logLine(
+      'WARN',
+      `[acp:${slug}]`,
+      `fresh acquire blocked - ${liveSessionCount()} live session(s)`,
+    );
+    return { ok: false, reason: 'busy' };
+  }
+
+  try {
+    await spawnAndInitialize(slug, getMainWebContents);
+    return { ok: true };
+  } catch (err) {
+    void logLine('ERROR', `[acp:${slug}]`, `fresh acquire failed: ${String(err)}`);
+    return { ok: false, reason: 'spawn-failed' };
+  }
+}
+
+/**
  * Begin TTL countdown. The session is NOT killed - the TTL timer flips
  * `wantsShutdown=true` and the shutdown poller waits for `isIdle()`.
  */
@@ -776,6 +810,65 @@ async function onTtlExpired(slug: string): Promise<void> {
   };
 
   await poll();
+}
+
+async function forceTeardownSessionForOpen(
+  slug: string,
+  getMainWebContents: () => WebContents | null,
+): Promise<void> {
+  const entry = getSession(slug);
+  if (!entry) return;
+
+  if (entry.ttlTimer) {
+    clearTimeout(entry.ttlTimer);
+    delete entry.ttlTimer;
+  }
+
+  entry.activity.wantsShutdown = true;
+  const previousState = entry.activity.state;
+  transition(entry.activity, 'SHUTTING_DOWN');
+  if (previousState !== entry.activity.state) {
+    const payload: SessionStatusPayload = { slug, state: entry.activity.state };
+    pushToRenderer(CHANNELS.sessionStatus, payload, getMainWebContents);
+    void logLine('INFO', `[acp:${slug}]`, `session:status emitted state=${entry.activity.state}`);
+  }
+
+  const rt = runtimes.get(slug);
+  if (rt) {
+    if (rt.heartbeatTimer) clearInterval(rt.heartbeatTimer);
+    await cancelTurn(slug);
+    rt.bridge.closeStdin();
+
+    await new Promise((resolve) => setTimeout(resolve, GRACEFUL_CLOSE_MS));
+    try {
+      if (rt.bridge.child.exitCode === null && rt.bridge.child.signalCode === null) {
+        rt.bridge.child.kill('SIGTERM');
+      }
+    } catch {
+      /* ignore */
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    try {
+      if (rt.bridge.child.exitCode === null && rt.bridge.child.signalCode === null) {
+        rt.bridge.child.kill('SIGKILL');
+      }
+    } catch {
+      /* ignore */
+    }
+
+    rejectPending(rt, new Error('forced teardown for open-existing'));
+  }
+
+  await stopWatcher(slug);
+  runtimes.delete(slug);
+  crashTimesBySlug.delete(slug);
+  terminalFailureSlugs.delete(slug);
+  loggedDeferralBySlug.delete(slug);
+  releaseSession(slug);
+
+  pushToRenderer(CHANNELS.sessionStatus, { slug, state: 'KILLED' }, getMainWebContents);
+  void logLine('INFO', `[acp:${slug}]`, 'forced fresh-session teardown complete');
 }
 
 function buildAcpChildEnv(): NodeJS.ProcessEnv {

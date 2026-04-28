@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { app, BrowserWindow, shell, type WebContents } from 'electron';
 import {
   acquireAcpSession,
+  acquireFreshSessionForOpen,
   cancelTurn,
   killSessionForDebug,
   releaseAcpSession,
@@ -355,7 +356,7 @@ if (!ownsLock) {
       },
       openExisting: async (slug: string) => {
         const transcript = await readTranscript(slug);
-        const result = await acquireAcpSession(slug, getMainWebContents);
+        const result = await acquireFreshSessionForOpen(slug, getMainWebContents);
         if (!result.ok) return { ok: false, transcript };
         startWatcher(slug);
 
