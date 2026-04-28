@@ -42,7 +42,9 @@ function clampWithSnap(proposed: number, containerWidth: number): number {
 
 export function Splitter({ containerWidth }: SplitterProps): ReactElement {
   const workspaceSplit = useWorkspaceStore((state) => state.workspaceSplit);
+  const chatCollapsed = useWorkspaceStore((state) => state.chatCollapsed);
   const setWorkspaceSplit = useWorkspaceStore((state) => state.setWorkspaceSplit);
+  const setChatCollapsed = useWorkspaceStore((state) => state.setChatCollapsed);
   const draggingRef = useRef(false);
   const lastCommittedRef = useRef(workspaceSplit);
 
@@ -115,6 +117,27 @@ export function Splitter({ containerWidth }: SplitterProps): ReactElement {
     },
     [onMouseMove, onMouseUp],
   );
+
+  if (chatCollapsed) {
+    return (
+      <button
+        type="button"
+        aria-label="Re-expand chat"
+        title="Show chat"
+        onClick={() => setChatCollapsed(false)}
+        style={{
+          width: 8,
+          flexShrink: 0,
+          border: 0,
+          margin: 0,
+          padding: 0,
+          cursor: 'pointer',
+          background:
+            'linear-gradient(90deg, rgba(110,138,255,0.05) 0, rgba(110,138,255,0.32) 50%, rgba(110,138,255,0.05) 100%)',
+        }}
+      />
+    );
+  }
 
   return (
     <hr

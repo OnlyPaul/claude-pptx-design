@@ -18,14 +18,17 @@ export interface ViewerState {
   slideTotalBySlug: Record<string, number>;
   deckNavigationBySlug: Record<
     string,
-    { seq: number; label?: string; index?: number }
+    { seq: number; label?: string; index?: number; direction?: 'prev' | 'next' }
   >;
   setSlideIndex: (slug: string, index: number) => void;
   getSlideIndex: (slug: string) => number;
   setPort: (port: number) => void;
   /** D-100 — atomic update of pager index + total for a slug. */
   setSlidePagerState: (slug: string, index: number, total: number) => void;
-  requestDeckNavigation: (slug: string, target: { label?: string; index?: number }) => void;
+  requestDeckNavigation: (
+    slug: string,
+    target: { label?: string; index?: number; direction?: 'prev' | 'next' },
+  ) => void;
 }
 
 export const useViewerStore = create<ViewerState>((set, get) => ({

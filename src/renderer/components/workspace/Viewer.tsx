@@ -156,6 +156,13 @@ export function Viewer({ slug }: ViewerProps): ReactElement {
         { type: 'deck-stage:navigate', index: deckNavigation.index },
         targetOrigin,
       );
+      return;
+    }
+    if (deckNavigation.direction === 'prev' || deckNavigation.direction === 'next') {
+      targetWindow.postMessage(
+        { type: 'deck-stage:navigate', direction: deckNavigation.direction },
+        targetOrigin,
+      );
     }
   }, [currentPort, deckNavigation]);
 

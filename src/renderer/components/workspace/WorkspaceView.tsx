@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
+import { useGlobalShortcuts } from '../../lib/keyboard';
 import { useAppShellStore } from '../../store/app-shell';
+import { useViewerStore } from '../../store/viewer-store';
 import { useWorkspaceStore } from '../../store/workspace-store';
 import { Chat } from './Chat';
 import { ChatHeader } from './ChatHeader';
@@ -10,8 +12,11 @@ import { Viewer } from './Viewer';
 export function WorkspaceView(): ReactElement {
   const activeSlug = useAppShellStore((state) => state.activeSlug);
   const workspaceSplit = useWorkspaceStore((state) => state.workspaceSplit);
+  const chatCollapsed = useWorkspaceStore((state) => state.chatCollapsed);
   const setWorkspaceSplit = useWorkspaceStore((state) => state.setWorkspaceSplit);
+  const requestDeckNavigation = useViewerStore((state) => state.requestDeckNavigation);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const viewerPaneRef = useRef<HTMLElement | null>(null);
   const didApplyInitialDefaultRef = useRef(false);
   const [containerWidth, setContainerWidth] = useState(0);
 
@@ -50,9 +55,35 @@ export function WorkspaceView(): ReactElement {
   }, [containerWidth, setWorkspaceSplit, workspaceSplit]);
 
   const leftWidth = useMemo(() => {
+    if (chatCollapsed) return 0;
     if (containerWidth <= 0) return '38%';
     return Math.round(containerWidth * workspaceSplit);
-  }, [containerWidth, workspaceSplit]);
+  }, [chatCollapsed, containerWidth, workspaceSplit]);
+
+  useGlobalShortcuts({
+    newDeck: () => useAppShellStore.getState().setView('fresh'),
+    toggleChatCollapsed: () => useWorkspaceStore.getState().toggleChatCollapsed(),
+    flashSettingsTooltip: () => useWorkspaceStore.getState().flashSettingsTooltip(),
+    toggleFullscreen: () => {
+      void (window.electronAPI as typeof window.electronAPI & {
+        keyboardFullscreen?: (action: 'toggle' | 'exit') => Promise<{ ok: boolean }>;
+      }).keyboardFullscreen?.('toggle');
+    },
+    exitFullscreen: () => {
+      void (window.electronAPI as typeof window.electronAPI & {
+        keyboardFullscreen?: (action: 'toggle' | 'exit') => Promise<{ ok: boolean }>;
+      }).keyboardFullscreen?.('exit');
+    },
+    navigatePrev: () => {
+      if (!activeSlug) return;
+      requestDeckNavigation(activeSlug, { direction: 'prev' });
+    },
+    navigateNext: () => {
+      if (!activeSlug) return;
+      requestDeckNavigation(activeSlug, { direction: 'next' });
+    },
+    getViewerEl: () => viewerPaneRef.current,
+  });
 
   return (
     <div
@@ -69,11 +100,13 @@ export function WorkspaceView(): ReactElement {
         aria-label="Chat workspace"
         style={{
           width: leftWidth,
-          minWidth: 320,
-          maxWidth: '70%',
+          minWidth: chatCollapsed ? 0 : 320,
+          maxWidth: chatCollapsed ? 0 : '70%',
           minHeight: 0,
           display: 'flex',
           flexDirection: 'column',
+          overflow: 'hidden',
+          pointerEvents: chatCollapsed ? 'none' : 'auto',
         }}
       >
         <ChatHeader slug={activeSlug} />
@@ -82,6 +115,7 @@ export function WorkspaceView(): ReactElement {
       </section>
       <Splitter containerWidth={containerWidth} />
       <section
+        ref={viewerPaneRef}
         aria-label="Presentation viewer"
         style={{
           flex: 1,

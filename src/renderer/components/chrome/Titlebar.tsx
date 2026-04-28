@@ -1,5 +1,6 @@
-import type { CSSProperties, ReactElement } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactElement } from 'react';
 import { BackToGalleryButton } from './BackToGalleryButton';
+import { useWorkspaceStore } from '../../store/workspace-store';
 
 type ChromeStyle = CSSProperties & {
   WebkitAppRegion?: 'drag' | 'no-drag';
@@ -20,6 +21,15 @@ export function Titlebar({
   const isMac = navigator.userAgent.includes('Mac');
   const height = isMac ? 38 : 44;
   const showBack = view !== 'workspace' && view !== 'bootstrap';
+  const settingsTooltipFlashTs = useWorkspaceStore((state) => state.settingsTooltipFlashTs);
+  const [showSettingsHint, setShowSettingsHint] = useState(false);
+
+  useEffect(() => {
+    if (!settingsTooltipFlashTs) return;
+    setShowSettingsHint(true);
+    const timer = window.setTimeout(() => setShowSettingsHint(false), 1500);
+    return () => window.clearTimeout(timer);
+  }, [settingsTooltipFlashTs]);
 
   const headerStyle: ChromeStyle = {
     position: 'sticky',
@@ -67,7 +77,59 @@ export function Titlebar({
               )
             : 'claude-pptx-design'}
       </div>
-      <div style={{ minWidth: 120 }} />
+      <div
+        style={{
+          minWidth: 120,
+          display: 'flex',
+          justifyContent: 'flex-end',
+          alignItems: 'center',
+          position: 'relative',
+        }}
+      >
+        <button
+          type="button"
+          disabled
+          title="Settings coming in a later version"
+          style={{
+            width: 28,
+            height: 28,
+            borderRadius: 999,
+            border: '1px solid var(--rule)',
+            opacity: 0.6,
+            background: 'rgba(255,255,255,0.72)',
+            color: 'var(--muted)',
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            cursor: 'not-allowed',
+            WebkitAppRegion: 'no-drag',
+          }}
+        >
+          <span aria-hidden="true" style={{ fontSize: 14 }}>
+            ⚙
+          </span>
+        </button>
+        {showSettingsHint ? (
+          <div
+            role="status"
+            style={{
+              position: 'absolute',
+              right: 36,
+              top: '50%',
+              transform: 'translateY(-50%)',
+              borderRadius: 999,
+              border: '1px solid var(--rule)',
+              background: 'rgba(255,255,255,0.94)',
+              color: 'var(--ink)',
+              font: '500 11px/1 var(--sans-font)',
+              padding: '7px 10px',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            Settings coming in a later version
+          </div>
+        ) : null}
+      </div>
     </header>
   );
 }
