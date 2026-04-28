@@ -835,6 +835,8 @@ async function forceTeardownSessionForOpen(
 
   const rt = runtimes.get(slug);
   if (rt) {
+    // Mark this teardown as intentional so handleExit does not treat it as a crash/retry.
+    terminalFailureSlugs.add(slug);
     if (rt.heartbeatTimer) clearInterval(rt.heartbeatTimer);
     await cancelTurn(slug);
     rt.bridge.closeStdin();
@@ -863,9 +865,7 @@ async function forceTeardownSessionForOpen(
   await stopWatcher(slug);
   runtimes.delete(slug);
   crashTimesBySlug.delete(slug);
-  terminalFailureSlugs.delete(slug);
   loggedDeferralBySlug.delete(slug);
-  releaseSession(slug);
 
   pushToRenderer(CHANNELS.sessionStatus, { slug, state: 'KILLED' }, getMainWebContents);
   void logLine('INFO', `[acp:${slug}]`, 'forced fresh-session teardown complete');
