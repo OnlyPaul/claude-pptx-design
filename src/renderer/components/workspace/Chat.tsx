@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import type { AcpChunkPayload, AcpCrashPayload, AcpErrorPayload } from '../../../preload/index';
+import { useSessionStatusStore } from '../../store/session-status-store';
+import { JumpToLatestPill } from './JumpToLatestPill';
 import { TurnAssistant } from './turns/TurnAssistant';
 import { TurnSystem } from './turns/TurnSystem';
 import { TurnTool } from './turns/TurnTool';
@@ -34,10 +36,7 @@ function collectStrings(value: unknown): string[] {
 }
 
 function normalizeText(payload: unknown): string {
-  return collectStrings(payload)
-    .join('')
-    .replace(/\s+\n/g, '\n')
-    .trim();
+  return collectStrings(payload).join('').replace(/\s+\n/g, '\n').trim();
 }
 
 function toolName(payload: unknown): string {
@@ -167,8 +166,22 @@ function finishAssistantTurns(list: Turn[]): Turn[] {
 
 export function Chat({ slug }: ChatProps): ReactElement {
   const [entriesBySlug, setEntriesBySlug] = useState<Record<string, Turn[]>>({});
+  const [showPill, setShowPill] = useState(false);
+  const cancelRequested = useSessionStatusStore((state) =>
+    slug ? (state.cancelRequestedBySlug[slug] ?? false) : false,
+  );
   const scrollerRef = useRef<HTMLDivElement | null>(null);
-  const entries = useMemo(() => (slug ? entriesBySlug[slug] ?? [] : []), [entriesBySlug, slug]);
+  const isAtBottomRef = useRef(true);
+  const scrollFrameRef = useRef<number | null>(null);
+  const entries = useMemo(() => (slug ? (entriesBySlug[slug] ?? []) : []), [entriesBySlug, slug]);
+
+  function scrollToLatest(): void {
+    const scroller = scrollerRef.current;
+    if (!scroller) return;
+    scroller.scrollTop = scroller.scrollHeight;
+    isAtBottomRef.current = true;
+    setShowPill(false);
+  }
 
   useEffect(() => {
     const offChunk = window.electronAPI.onAcpChunk((payload: AcpChunkPayload) => {
@@ -227,9 +240,9 @@ export function Chat({ slug }: ChatProps): ReactElement {
         [slug]: [
           ...(state[slug] ?? []),
           {
-          id: `${Date.now()}-error`,
+            id: `${Date.now()}-error`,
             kind: 'system',
-          text: payload.stderrTail || `ACP error: ${payload.code}`,
+            text: payload.stderrTail || `ACP error: ${payload.code}`,
             timestamp: Date.now(),
             collapsedByDefault: true,
           },
@@ -243,11 +256,11 @@ export function Chat({ slug }: ChatProps): ReactElement {
         [payload.slug]: [
           ...(state[payload.slug] ?? []),
           {
-          id: `${Date.now()}-crash`,
+            id: `${Date.now()}-crash`,
             kind: 'system',
-          text: payload.willRetry
-            ? `ACP session crashed. Retrying (${payload.attempt}/2).`
-            : `ACP session crashed after retry ${payload.attempt}.`,
+            text: payload.willRetry
+              ? `ACP session crashed. Retrying (${payload.attempt}/2).`
+              : `ACP session crashed after retry ${payload.attempt}.`,
             timestamp: Date.now(),
             collapsedByDefault: false,
           },
@@ -263,10 +276,42 @@ export function Chat({ slug }: ChatProps): ReactElement {
   }, []);
 
   useEffect(() => {
+    if (entries.length === 0) return;
+    if (!isAtBottomRef.current) return;
+    if (scrollFrameRef.current !== null) {
+      cancelAnimationFrame(scrollFrameRef.current);
+    }
+    scrollFrameRef.current = requestAnimationFrame(() => {
+      scrollFrameRef.current = null;
+      const scroller = scrollerRef.current;
+      if (!scroller || !isAtBottomRef.current) return;
+      scroller.scrollTop = scroller.scrollHeight;
+    });
+  }, [entries]);
+
+  useEffect(() => {
     const scroller = scrollerRef.current;
-    if (!scroller) return;
-    scroller.scrollTop = scroller.scrollHeight;
-  });
+    if (!scroller) return undefined;
+
+    function onScroll(): void {
+      if (!scroller) return;
+      const { scrollHeight, scrollTop, clientHeight } = scroller;
+      const proximity = scrollHeight - scrollTop - clientHeight;
+      const atBottom = proximity < 80;
+      isAtBottomRef.current = atBottom;
+      setShowPill(!atBottom);
+    }
+
+    scroller.addEventListener('scroll', onScroll);
+    onScroll();
+    return () => {
+      scroller.removeEventListener('scroll', onScroll);
+      if (scrollFrameRef.current !== null) {
+        cancelAnimationFrame(scrollFrameRef.current);
+        scrollFrameRef.current = null;
+      }
+    };
+  }, []);
 
   return (
     <div
@@ -302,16 +347,17 @@ export function Chat({ slug }: ChatProps): ReactElement {
           case 'user':
             return <TurnUser key={turn.id} turn={turn} />;
           case 'assistant':
-            return <TurnAssistant key={turn.id} turn={turn} />;
+            return <TurnAssistant key={turn.id} turn={turn} cancelRequested={cancelRequested} />;
           case 'tool':
-            return <TurnTool key={turn.id} turn={turn} />;
+            return <TurnTool key={turn.id} turn={turn} cancelRequested={cancelRequested} />;
           case 'system':
             return <TurnSystem key={turn.id} turn={turn} />;
           default:
             return null;
         }
       })}
-      {/* 04-02: pill mounts here. 04-02: tool card onClick -> jump-to-slide. */}
+      {showPill ? <JumpToLatestPill onClick={scrollToLatest} /> : null}
+      {/* 04-02: tool card onClick -> jump-to-slide. */}
     </div>
   );
 }

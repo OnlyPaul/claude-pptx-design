@@ -32,7 +32,38 @@ function cardFor(turn: Extract<Turn, { kind: 'tool' }>): ComponentType<ToolCardP
   return TOOL_CARDS[turn.toolKind] ?? GenericCard;
 }
 
-export function TurnTool({ turn }: { turn: Extract<Turn, { kind: 'tool' }> }): ReactElement {
+export function TurnTool({
+  turn,
+  cancelRequested,
+}: {
+  turn: Extract<Turn, { kind: 'tool' }>;
+  cancelRequested?: boolean;
+}): ReactElement {
   const Card = cardFor(turn);
-  return <Card turn={turn} />;
+  const showStopped =
+    cancelRequested && (turn.status === 'pending' || turn.status === 'in_progress');
+  return (
+    <div style={{ position: 'relative' }}>
+      <Card turn={turn} />
+      {showStopped ? (
+        <span
+          style={{
+            position: 'absolute',
+            top: 10,
+            right: 12,
+            transform: 'translateX(-64px)',
+            padding: '2px 7px',
+            border: '1px solid var(--rule)',
+            borderRadius: 999,
+            color: 'var(--muted)',
+            background: 'rgba(255,255,255,0.82)',
+            fontFamily: 'var(--mono-font)',
+            fontSize: 10.5,
+          }}
+        >
+          Stopped
+        </span>
+      ) : null}
+    </div>
+  );
 }

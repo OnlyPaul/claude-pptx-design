@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactElement } from 'react';
 import { useAppShellStore } from '../../store/app-shell';
+import { useSessionStatusStore } from '../../store/session-status-store';
 import { useWorkspaceStore } from '../../store/workspace-store';
 import { ComposerBackChip } from './ComposerBackChip';
 import { ComposerMasthead } from './ComposerMasthead';
@@ -66,9 +67,7 @@ async function generateSlug(prompt: string): Promise<string | null> {
 
 function commandPreview(prompt: string, includeSpeakerNotes: boolean): string {
   const trimmed = prompt.trim() || '...';
-  return includeSpeakerNotes
-    ? `→ /deck --use-speak-notes ${trimmed}`
-    : `→ /deck ${trimmed}`;
+  return includeSpeakerNotes ? `→ /deck --use-speak-notes ${trimmed}` : `→ /deck ${trimmed}`;
 }
 
 export function Composer(): ReactElement {
@@ -79,6 +78,11 @@ export function Composer(): ReactElement {
   const setIsFirstMessage = useWorkspaceStore((state) => state.setIsFirstMessage);
   const setSpeakerNotes = useWorkspaceStore((state) => state.setSpeakerNotes);
   const setViewerState = useWorkspaceStore((state) => state.setViewerState);
+  const sessionState = useSessionStatusStore((state) =>
+    activeSlug ? state.sessionStateBySlug[activeSlug] : undefined,
+  );
+  const requestCancel = useSessionStatusStore((state) => state.requestCancel);
+  const clearCancel = useSessionStatusStore((state) => state.clearCancel);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const [draft, setDraft] = useState('');
   const [draftSpeakerNotes, setDraftSpeakerNotes] = useState(false);
@@ -96,6 +100,7 @@ export function Composer(): ReactElement {
     () => commandPreview(draft, includeSpeakerNotes),
     [draft, includeSpeakerNotes],
   );
+  const canStop = sessionState === 'STREAMING' || sessionState === 'TOOL_PENDING';
 
   useEffect(() => {
     textareaRef.current?.focus();
@@ -136,6 +141,7 @@ export function Composer(): ReactElement {
         const command = includeSpeakerNotes
           ? `/deck --use-speak-notes ${trimmed}`
           : `/deck ${trimmed}`;
+        clearCancel(slug);
         const sent = await window.electronAPI.acpSend(slug, command);
         if (!sent.ok) {
           setError('Unable to send your prompt.');
@@ -153,6 +159,7 @@ export function Composer(): ReactElement {
         setError('Unable to start the agent session.');
         return;
       }
+      clearCancel(activeSlug);
       const sent = await window.electronAPI.acpSend(activeSlug, trimmed);
       if (!sent.ok) {
         setError('Unable to send your prompt.');
@@ -170,6 +177,12 @@ export function Composer(): ReactElement {
     // Plain Enter, Cmd+Enter, and Ctrl+Enter all submit (D-88)
     event.preventDefault();
     void submit();
+  }
+
+  async function stopTurn(): Promise<void> {
+    if (!activeSlug) return;
+    requestCancel(activeSlug);
+    await window.electronAPI.chatStop(activeSlug);
   }
 
   if (isFirstMessage) {
@@ -406,9 +419,7 @@ export function Composer(): ReactElement {
             </code>
           </div>
 
-          {error && (
-            <div style={{ marginTop: 12, color: 'var(--err)', fontSize: 13 }}>{error}</div>
-          )}
+          {error && <div style={{ marginTop: 12, color: 'var(--err)', fontSize: 13 }}>{error}</div>}
 
           <ComposerStarters
             onPick={(label) => {
@@ -473,6 +484,31 @@ export function Composer(): ReactElement {
             }}
           >
             <span style={{ flex: 1 }} />
+            {canStop ? (
+              <button
+                type="button"
+                onClick={() => {
+                  void stopTurn();
+                }}
+                style={{
+                  border: '1px solid var(--rule)',
+                  borderRadius: 999,
+                  padding: '9px 14px',
+                  font: '600 13px/1 var(--sans-font)',
+                  color: 'var(--ink)',
+                  background: 'transparent',
+                  cursor: 'pointer',
+                }}
+                onMouseEnter={(event) => {
+                  event.currentTarget.style.background = 'var(--rule)';
+                }}
+                onMouseLeave={(event) => {
+                  event.currentTarget.style.background = 'transparent';
+                }}
+              >
+                Stop
+              </button>
+            ) : null}
             <button
               type="button"
               onClick={() => {
@@ -485,8 +521,7 @@ export function Composer(): ReactElement {
                 padding: '10px 16px',
                 font: '600 13px/1 var(--sans-font)',
                 color: '#fff',
-                background:
-                  !draft.trim() || isSending ? 'var(--muted-soft)' : 'var(--accent-deep)',
+                background: !draft.trim() || isSending ? 'var(--muted-soft)' : 'var(--accent-deep)',
                 cursor: !draft.trim() || isSending ? 'not-allowed' : 'pointer',
               }}
             >

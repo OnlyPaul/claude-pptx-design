@@ -4,8 +4,10 @@ import type { Turn } from './types';
 
 export function TurnAssistant({
   turn,
+  cancelRequested,
 }: {
   turn: Extract<Turn, { kind: 'assistant' }>;
+  cancelRequested?: boolean;
 }): ReactElement {
   function onRenderedClick(event: MouseEvent<HTMLDivElement>): void {
     const target = event.target;
@@ -54,6 +56,24 @@ export function TurnAssistant({
           }}
         >
           ...
+        </span>
+      ) : null}
+      {turn.partial && cancelRequested ? (
+        <span
+          style={{
+            display: 'inline-block',
+            marginTop: 8,
+            marginLeft: 8,
+            padding: '2px 7px',
+            border: '1px solid var(--rule)',
+            borderRadius: 999,
+            color: 'var(--muted)',
+            background: 'rgba(255,255,255,0.72)',
+            fontFamily: 'var(--mono-font)',
+            fontSize: 10.5,
+          }}
+        >
+          Stopped
         </span>
       ) : null}
     </div>
